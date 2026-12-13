@@ -106,9 +106,19 @@ function makeHouse(x,z,scale=1){
  box(g,-3,1.75,0,.22,.35,6,wall);box(g,3,1.75,0,.22,.35,6,wall);
  box(g,0,.8,-3,5.9,1.6,.2,wall);box(g,0,.8,3,5.9,1.6,.2,wall);
  box(g,-3,.8,0,.2,1.6,5.8,wall);box(g,3,.8,0,.2,1.6,5.8,wall);
- const roofA=box(g,-1.55,3.25,0,3.55,.28,6.6,roof),roofB=box(g,1.55,3.25,0,3.55,.28,6.6,roof);roofA.rotation.z=-.18;roofB.rotation.z=.18;
+ const roofShape=new THREE.Shape();roofShape.moveTo(-3.25,0);roofShape.lineTo(0,1.85);roofShape.lineTo(3.25,0);roofShape.closePath();
+ const roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:6.65,bevelEnabled:true,bevelSegments:2,bevelSize:.09,bevelThickness:.08,curveSegments:5});
+ roofGeo.translate(0,2.55,-3.325);const roofMesh=new THREE.Mesh(roofGeo,roof);roofMesh.castShadow=true;roofMesh.receiveShadow=true;g.add(roofMesh);
+ const ridge=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,6.8,8),trim);ridge.rotation.x=Math.PI/2;ridge.position.set(0,4.42,0);g.add(ridge);
+ for(const side of [-1,1]){
+  const eave=box(g,side*3.08,2.62,0,.16,.18,6.72,trim);
+  for(let k=0;k<5;k++){const shingle=box(g,side*(2.45-k*.48),3.02+k*.27,0,.035,.035,6.25,mat(0x62605b,.92));shingle.rotation.z=side*.0}
+ }
  box(g,0,.95,3.13,1,.15,.08,trim);box(g,-1.25,1.9,3.14,1.05,1,.05,glass);box(g,1.25,1.9,3.14,1.05,1,.05,glass);
- box(g,0,.16,3.8,4.7,.28,1.7,mat(0x8b8980));
+ // Covered entry porch with slim supports and a small chimney.
+ box(g,0,2.72,4.0,3.2,.18,1.55,roof);
+ for(const x of [-1.35,1.35]){const post=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,2.55,10),trim);post.position.set(x,1.35,4.55);g.add(post)}
+ const chimney=box(g,-2.15,3.55,-1.75,.48,2.1,.52,mat(0x776e63));
  addDestructible(g,'building',90);
 }
 function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,2*s,0,.55*s,4*s,.55*s,mat(0x63492f));const crown=new THREE.Mesh(new THREE.ConeGeometry(2.15*s,6*s,7),mat(0x456346));crown.position.y=6*s;crown.castShadow=true;g.add(crown);addDestructible(g,'tree',65)}
@@ -245,6 +255,28 @@ function makeTornado(){
  }
  funnelLayer(1,.9,0,0);
  const outer=funnelLayer(1.12,.25,.8,1.7);outer.userData.spin=-.12;
+ // Thin, broken condensation streamers add layered motion instead of one smooth cone.
+ const wispMat=new THREE.MeshStandardMaterial({color:0xc1c8c8,transparent:true,opacity:.115,roughness:1,side:THREE.DoubleSide,depthWrite:false});
+ for(let i=0;i<9;i++){
+  const pts=[],phase=i*Math.PI*2/9,turns=1.55+(i%4)*.42;
+  for(let j=0;j<=84;j++){
+   const t=j/84,y=2+t*49,a=phase+t*Math.PI*2*turns;
+   const base=(1.8+13.2*Math.pow(t,1.58))*[1,1.55,2.2,3.05,4][currentRankIndex()];
+   const r=base*(.88+.12*Math.sin(a*3+i));
+   pts.push(v3(Math.cos(a)*r,y+Math.sin(a*2.7+i)*.8,Math.sin(a)*r));
+  }
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const wisp=new THREE.Mesh(new THREE.TubeGeometry(curve,100,.12+(i%3)*.055,5,false),wispMat);
+  wisp.userData.spin=(i%2?1:-1)*(.22+i*.025);storm.add(wisp);
+ }
+ // Ragged low cloud collar breaks up the funnel-to-ground transition.
+ const collarMat=new THREE.MeshStandardMaterial({color:0x777d7c,transparent:true,opacity:.28,roughness:1,depthWrite:false});
+ for(let i=0;i<20;i++){
+  const a=i/20*Math.PI*2,r=8+(i%5)*1.25;
+  const puff=new THREE.Mesh(new THREE.SphereGeometry(1.5+(i%4)*.35,10,8),collarMat);
+  puff.scale.set(1.8,.52,1.15);puff.position.set(Math.cos(a)*r,.65+(i%3)*.28,Math.sin(a)*r);
+  puff.userData.spin=(i%2?1:-1)*(.45+(i%4)*.1);storm.add(puff);
+ }
  const inner=new THREE.Mesh(new THREE.CylinderGeometry(.65,1.35,48,48,28,true),new THREE.MeshBasicMaterial({color:0x101820,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false}));inner.position.y=24;storm.add(inner);
  // Ragged condensation and storm cloud around the upper circulation.
  const cloudMat=new THREE.MeshStandardMaterial({color:0x414b54,roughness:1,transparent:true,opacity:.82,depthWrite:false});
@@ -721,6 +753,32 @@ function makeCityBuilding(x,z,w,d,floors,style=0){
    const balcony=box(g,0,f*height+.38,d/2+.62,w*.56,.16,1.05,trim);balcony.castShadow=true;
    for(let k=-2;k<=2;k++)box(g,k*w*.105,f*height+.9,d/2+1.05,.07,1,.07,trim);
   }
+ }
+ // Deep facade articulation: vertical pilasters, recessed-looking spandrels and corner accents.
+ const facadeMat=mat(style%3===0?0x59666a:0x424c51,.58,.25);
+ const accentMat=mat([0x9dacae,0xc0b6a4,0x6e828b,0xb5a48f][style%4],.72,.18);
+ const pierCount=Math.max(3,Math.floor(w/6));
+ for(let n=0;n<=pierCount;n++){
+  const px=-w/2+n*w/pierCount;
+  for(const side of [-1,1]){
+   const pier=roundedSolid(.22,floors*height,.2,facadeMat,.055);
+   pier.position.set(px,floors*height/2,side*(d/2+.12));g.add(pier);
+  }
+ }
+ const sidePierCount=Math.max(3,Math.floor(d/6));
+ for(let n=0;n<=sidePierCount;n++){
+  const pz=-d/2+n*d/sidePierCount;
+  for(const side of [-1,1]){
+   const pier=roundedSolid(.2,floors*height,.22,facadeMat,.05);
+   pier.rotation.y=Math.PI/2;pier.position.set(side*(w/2+.12),floors*height/2,pz);g.add(pier);
+  }
+ }
+ // A more substantial street-level podium gives towers a distinct base.
+ const podium=citySlab(w+1.1,1.05,d+1.1,accentMat,0);podium.position.y=.02;g.add(podium);
+ for(let n=0;n<Math.max(2,Math.floor(w/7));n++){
+  const px=-w/2+(n+.5)*w/Math.max(2,Math.floor(w/7));
+  const awning=roundedSolid(Math.min(4.8,w*.2),.18,.9,mat([0x8a5144,0x456777,0x6c7654,0x9a875e][(style+n)%4],.65,.18),.07);
+  awning.position.set(px,3.05,d/2+.48);awning.rotation.x=-.08;g.add(awning);
  }
  // Ground-floor shopfronts, doors and projecting signage.
  const shopGlass=new THREE.MeshPhysicalMaterial({color:0x254a5b,metalness:.25,roughness:.18,transparent:true,opacity:.9});
