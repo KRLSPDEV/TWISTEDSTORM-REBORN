@@ -258,9 +258,72 @@ function bindCameraLook(){const canvas=renderer.domElement;canvas.style.touchAct
 const rankSteps=[{rank:'EF1',score:0,wind:100},{rank:'EF2',score:300,wind:130},{rank:'EF3',score:800,wind:160},{rank:'EF4',score:1500,wind:200},{rank:'EF5',score:2500,wind:250}];
 function currentRankIndex(){let n=0;for(let i=1;i<rankSteps.length;i++)if(damage>=rankSteps[i].score)n=i;return n}
 function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';if(storm)storm.scale.set(funnelSize/45,1,funnelSize/45)}
-function fracture(item){if(item.broken)return;item.broken=true;const g=item.group;const parts=[...g.children];parts.forEach(part=>{scene.attach(part);const away=part.position.clone().sub(storm.position);const dist=Math.max(2,away.length());const tangent=v3(-away.z,0,away.x).normalize();const power=(wind/300)*16;part.userData.debris={velocity:v3((Math.random()-.5)*power+tangent.x*power*.6,2+Math.random()*power*.55,(Math.random()-.5)*power+tangent.z*power*.6),life:12+Math.random()*10,spin:v3(Math.random()*5,Math.random()*7,Math.random()*5)};debris.push(part)});scene.remove(g);const earned=item.kind==='building'?100:item.kind==='vehicle'?25:item.kind==='tree'?5:10;const oldRank=currentRankIndex();damage+=earned;updateStats();const newRank=currentRankIndex();if(newRank>oldRank)showToast('RANK UP! '+rankSteps[newRank].rank+' UNLOCKED · '+rankSteps[newRank].wind+' MPH');if(debris.length>145){const old=debris.splice(0,debris.length-145);old.forEach(o=>{scene.remove(o);o.geometry?.dispose()})}}
-function affectWorld(dt){const baseRadius=funnelSize*.5;for(const item of destructibles){if(item.broken)continue;const pos=item.group.getWorldPosition(v3());const d=Math.hypot(pos.x-storm.position.x,pos.z-storm.position.z);const threshold=item.threshold;const reach=baseRadius*(wind>=200?1.55:wind>=136?1.25:1);if(d<reach&&wind>=Math.min(threshold,item.kind==='building'?90:threshold))fracture(item)}
- for(let i=debris.length-1;i>=0;i--){const o=debris[i],p=o.userData.debris;if(!p)continue;const rel=o.position.clone().sub(storm.position);const dist=Math.max(1,Math.hypot(rel.x,rel.z));const radius=baseRadius*(suction?2.1:1.25);if(suction&&dist<radius*1.5){const tangent=v3(-rel.z,0,rel.x).normalize();const pull=(1-dist/(radius*1.5));p.velocity.x+=(-rel.x/dist)*pull*dt*13+tangent.x*dt*(wind/60);p.velocity.z+=(-rel.z/dist)*pull*dt*13+tangent.z*dt*(wind/60);p.velocity.y+=dt*(1.5+pull*3)}else p.velocity.y-=dt*9.8;o.position.addScaledVector(p.velocity,dt);o.rotation.x+=p.spin.x*dt;o.rotation.y+=p.spin.y*dt;o.rotation.z+=p.spin.z*dt;p.velocity.multiplyScalar(.992);p.life-=dt;if(o.position.y<.08){o.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.22;p.velocity.x*=.8;p.velocity.z*=.8}if(p.life<=0||o.position.y>95){scene.remove(o);debris.splice(i,1)}}}
+function fracture(item){
+ if(item.broken)return;item.broken=true;const g=item.group,parts=[...g.children];
+ parts.forEach(part=>{
+  scene.attach(part);
+  const away=part.position.clone().sub(storm.position),dist=Math.max(2,away.length()),tangent=v3(-away.z,0,away.x).normalize(),power=(wind/300)*16;
+  let size=new THREE.Vector3(1,1,1);
+  if(part.geometry){if(!part.geometry.boundingBox)part.geometry.computeBoundingBox();if(part.geometry.boundingBox)part.geometry.boundingBox.getSize(size)}
+  const largest=Math.max(size.x,size.y,size.z),isHeavy=largest>=1.65;
+  part.userData.debris={
+   velocity:v3((Math.random()-.5)*power+tangent.x*power*.6,2+Math.random()*power*.55,(Math.random()-.5)*power+tangent.z*power*.6),
+   life:16+Math.random()*12,spin:v3(Math.random()*5,Math.random()*7,Math.random()*5),
+   heavy:isHeavy,carried:false,carryTime:0,carryDuration:3.5+Math.random()*3.5,
+   orbitAngle:Math.atan2(away.z,away.x),orbitRadius:Math.max(8,Math.min(25,dist*.45)),release:false
+  };
+  debris.push(part)
+ });
+ scene.remove(g);
+ const earned=item.kind==='building'?100:item.kind==='vehicle'?25:item.kind==='tree'?5:10;
+ const oldRank=currentRankIndex();damage+=earned;updateStats();const newRank=currentRankIndex();
+ if(newRank>oldRank)showToast('RANK UP! '+rankSteps[newRank].rank+' UNLOCKED · '+rankSteps[newRank].wind+' MPH');
+ if(debris.length>175){const old=debris.splice(0,debris.length-175);old.forEach(o=>{scene.remove(o);o.geometry?.dispose()})}
+}
+function affectWorld(dt){
+ const baseRadius=funnelSize*.5;
+ for(const item of destructibles){
+  if(item.broken)continue;
+  const pos=item.group.getWorldPosition(v3()),d=Math.hypot(pos.x-storm.position.x,pos.z-storm.position.z),threshold=item.threshold;
+  const reach=baseRadius*(wind>=200?1.55:wind>=136?1.25:1);
+  if(d<reach&&wind>=Math.min(threshold,item.kind==='building'?90:threshold))fracture(item)
+ }
+ let carriedCount=0;for(const o of debris)if(o.userData.debris?.carried)carriedCount++;
+ for(let i=debris.length-1;i>=0;i--){
+  const o=debris[i],p=o.userData.debris;if(!p)continue;
+  const rel=o.position.clone().sub(storm.position),dist=Math.max(1,Math.hypot(rel.x,rel.z));
+  const radius=baseRadius*(suction?2.1:1.25),inside=dist<radius*1.5;
+  // Large roof, wall and structural fragments are lifted and held in the circulation.
+  if(p.heavy&&!p.carried&&!p.release&&suction&&inside&&carriedCount<12){
+   p.carried=true;p.carryTime=0;p.orbitAngle=Math.atan2(rel.z,rel.x);p.orbitRadius=Math.max(9,Math.min(27,dist));p.velocity.set(0,0,0);carriedCount++;
+  }
+  if(p.carried){
+   p.carryTime+=dt;p.orbitAngle+=dt*(1.15+wind/190);
+   const rise=THREE.MathUtils.clamp(p.carryTime/1.8,0,1);
+   const orbitR=p.orbitRadius+Math.sin(p.carryTime*1.8)*2.2;
+   o.position.set(storm.position.x+Math.cos(p.orbitAngle)*orbitR,3+rise*(13+Math.min(12,wind/24))+Math.sin(p.carryTime*3)*1.8,storm.position.z+Math.sin(p.orbitAngle)*orbitR);
+   o.rotation.x+=p.spin.x*dt*.45;o.rotation.y+=p.spin.y*dt*.55;o.rotation.z+=p.spin.z*dt*.45;
+   if(p.carryTime>=p.carryDuration){
+    p.carried=false;p.release=true;
+    const tangent=v3(-Math.sin(p.orbitAngle),0,Math.cos(p.orbitAngle));
+    p.velocity.set(tangent.x*(7+wind*.035)+(Math.random()-.5)*3,2+Math.random()*4,tangent.z*(7+wind*.035)+(Math.random()-.5)*3);
+   }
+  }else{
+   if(!p.release&&suction&&inside){
+    const tangent=v3(-rel.z,0,rel.x).normalize(),pull=(1-dist/(radius*1.5));
+    p.velocity.x+=(-rel.x/dist)*pull*dt*13+tangent.x*dt*(wind/60);
+    p.velocity.z+=(-rel.z/dist)*pull*dt*13+tangent.z*dt*(wind/60);
+    p.velocity.y+=dt*(1.5+pull*3)
+   }else p.velocity.y-=dt*9.8;
+   o.position.addScaledVector(p.velocity,dt);
+   o.rotation.x+=p.spin.x*dt;o.rotation.y+=p.spin.y*dt;o.rotation.z+=p.spin.z*dt;
+   p.velocity.multiplyScalar(.992);
+   if(o.position.y<.08){o.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.22;p.velocity.x*=.8;p.velocity.z*=.8}
+  }
+  p.life-=dt;
+  if(p.life<=0||o.position.y>110){scene.remove(o);o.geometry?.dispose();debris.splice(i,1)}
+ }
+}
 function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.down?1:0)-(move.up?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt}
 function updateStormTrail(dt){
  const dx=storm.position.x-trailLastX,dz=storm.position.z-trailLastZ,travel=Math.hypot(dx,dz);
