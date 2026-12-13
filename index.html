@@ -259,7 +259,7 @@ function updateAtmosphere(dt){
 }
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function bindCameraLook(){const canvas=renderer.domElement;canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;cameraDragging=true;lastLookX=e.clientX;lastLookY=e.clientY;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});canvas.addEventListener('pointermove',e=>{if(!cameraDragging)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;cameraYaw-=dx*.006;cameraPitch=clamp(cameraPitch+dy*.004,-.12,.85)});const stop=()=>{cameraDragging=false};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop)}
-const rankSteps=[{rank:'EF1',score:0,wind:100},{rank:'EF2',score:300,wind:130},{rank:'EF3',score:800,wind:160},{rank:'EF4',score:1500,wind:200},{rank:'EF5',score:2500,wind:250}];
+const rankSteps=[{rank:'EF1',score:0,wind:100},{rank:'EF2',score:650,wind:130},{rank:'EF3',score:1800,wind:160},{rank:'EF4',score:3600,wind:200},{rank:'EF5',score:6000,wind:250}];
 function currentRankIndex(){let n=0;for(let i=1;i<rankSteps.length;i++)if(damage>=rankSteps[i].score)n=i;return n}
 function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';if(storm)storm.scale.set(funnelSize/45,1,funnelSize/45)}
 function fracture(item){
@@ -279,7 +279,7 @@ function fracture(item){
   debris.push(part)
  });
  scene.remove(g);
- const earned=item.kind==='building'?100:item.kind==='vehicle'?25:item.kind==='tree'?5:10;
+ const earned=item.kind==='building'?40:item.kind==='vehicle'?10:item.kind==='tree'?2:4;
  const oldRank=currentRankIndex();damage+=earned;updateStats();const newRank=currentRankIndex();
  if(newRank>oldRank)showToast('RANK UP! '+rankSteps[newRank].rank+' UNLOCKED · '+rankSteps[newRank].wind+' MPH');
  if(debris.length>175){const old=debris.splice(0,debris.length-175);old.forEach(o=>{scene.remove(o);o.geometry?.dispose()})}
