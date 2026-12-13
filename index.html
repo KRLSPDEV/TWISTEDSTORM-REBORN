@@ -2,86 +2,110 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101923">
-<title>TWISTEDSTORM REBORN</title>
+<title>TWISTEDSTORM REBORN — Tornado Control</title>
 <style>
-:root{color-scheme:dark;--panel:rgba(9,17,26,.82);--line:rgba(190,218,235,.2);--cyan:#8ce8ff;--gold:#ffd477}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111b25;font-family:Inter,system-ui,Arial,sans-serif;color:#f3f7fa;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
-#vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,13,22,.35),transparent 25%,transparent 65%,rgba(5,13,22,.4))}
-.topbar{position:fixed;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}.brand,.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 8px 28px #0005;border-radius:13px}.brand{padding:10px 13px}.brand b{display:block;letter-spacing:2px;font-size:13px}.brand small{color:#a9bdca;font-size:9px;letter-spacing:2px}.stats{display:flex;gap:7px}.stat{padding:8px 11px;min-width:65px}.stat span{display:block;color:#a9bdca;font-size:9px;text-transform:uppercase;letter-spacing:1px}.stat strong{font-size:16px}
-#mission{position:fixed;top:76px;left:12px;padding:10px 13px;max-width:220px;font-size:11px;line-height:1.5;color:#dce8ee}#mission b{color:var(--gold);letter-spacing:1px}
-#radar{position:fixed;right:12px;top:80px;width:108px;height:108px;border-radius:50%;border:1px solid #9bd7df88;background:radial-gradient(circle,#17343a 0,#0c2028 70%);box-shadow:0 5px 24px #0007;overflow:hidden}#radar:before,#radar:after{content:"";position:absolute;background:#9bd7df44}#radar:before{left:50%;top:0;width:1px;height:100%}#radar:after{top:50%;left:0;height:1px;width:100%}.ring{position:absolute;border:1px solid #9bd7df33;border-radius:50%;inset:22%}.ring.two{inset:5%}#radarDot{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffcf6e;left:50%;top:50%;box-shadow:0 0 10px #ffcf6e}#radarLabel{position:fixed;right:25px;top:193px;font-size:8px;letter-spacing:1.5px;color:#c2d5dc}
-#bottom{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}#controls{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}.pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px);gap:4px}.control,.action{border:1px solid #d7edf344;background:rgba(10,22,32,.76);color:white;border-radius:12px;font-weight:700;backdrop-filter:blur(8px);touch-action:none;user-select:none}.control{font-size:17px}.control:active,.action:active{background:#285166}.actions{display:flex;flex-direction:column;gap:7px}.action{padding:12px 14px;font-size:10px;letter-spacing:1px}.rightActions{display:flex;gap:7px;pointer-events:auto}.hint{font-size:9px;color:#b9cbd3;text-align:right;margin-bottom:7px;text-shadow:0 2px 4px #000}
-#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;background:#091722df;border:1px solid #8ce8ff66;border-radius:12px;font-size:12px;letter-spacing:1px;opacity:0;transition:opacity .25s;pointer-events:none}#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#101d29dd,#101d29aa);z-index:5}#startCard{width:min(88vw,390px);padding:26px;border:1px solid #b4d8e344;border-radius:18px;background:#09131feF;box-shadow:0 20px 70px #0009;text-align:center}#startCard h1{font-size:24px;letter-spacing:3px;margin:0 0 6px}#startCard p{font-size:12px;color:#a9bdca;line-height:1.6}#startBtn{border:0;border-radius:10px;padding:14px 24px;background:#8ce8ff;color:#07131c;font-weight:900;letter-spacing:1.5px;margin-top:10px}
-@media(max-width:520px){.stats{gap:4px}.stat{min-width:54px;padding:7px}.stat strong{font-size:14px}#mission{top:72px;max-width:175px;font-size:10px}#radar{top:80px;width:88px;height:88px}#radarLabel{top:173px;right:18px}.pad{grid-template-columns:repeat(3,39px);grid-template-rows:repeat(2,39px)}.control{font-size:15px}.action{padding:11px 10px;font-size:9px}}
+:root{color-scheme:dark;--glass:rgba(7,17,26,.82);--edge:rgba(190,220,235,.2);--cyan:#8ce8ff;--amber:#ffd477;--muted:#a9bdca}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111b25;color:#f3f7fa;font-family:Inter,system-ui,Arial,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}button,input{font:inherit}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}#vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,12,20,.42),transparent 24%,transparent 65%,rgba(4,12,20,.42))}
+.glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 25px #0005;border-radius:13px}.top{position:fixed;z-index:2;top:env(safe-area-inset-top,8px);left:10px;right:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;pointer-events:none}.brand{padding:9px 12px}.brand b{display:block;font-size:12px;letter-spacing:2px}.brand small{display:block;margin-top:2px;font-size:8px;letter-spacing:1.7px;color:var(--muted)}.stats{display:flex;gap:5px}.stat{min-width:62px;padding:7px 9px}.stat span{display:block;font-size:8px;color:var(--muted);letter-spacing:1px}.stat strong{font-size:15px;line-height:1.45}.mission{position:fixed;z-index:2;left:10px;top:68px;max-width:205px;padding:9px 11px;font-size:10px;line-height:1.45;color:#d9e6ec;pointer-events:none}.mission b{color:var(--amber);letter-spacing:1.2px;font-size:9px}.radarWrap{position:fixed;z-index:2;right:10px;top:68px;width:92px;text-align:center;pointer-events:none}.radar{position:relative;width:92px;height:92px;border-radius:50%;overflow:hidden;border:1px solid #9bd7df77;background:radial-gradient(circle,#1b3a40,#0b2028 72%);box-shadow:0 5px 22px #0006}.radar:before,.radar:after{content:"";position:absolute;background:#9bd7df3d}.radar:before{left:50%;top:0;width:1px;height:100%}.radar:after{left:0;top:50%;height:1px;width:100%}.radar .r1,.radar .r2{position:absolute;border:1px solid #9bd7df33;border-radius:50%;inset:22%}.radar .r2{inset:5%}.radar .center{position:absolute;left:50%;top:50%;width:7px;height:7px;background:#ffcf6e;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 0 9px #ffcf6e}.radar .dot{position:absolute;left:50%;top:50%;width:6px;height:6px;border-radius:50%;background:#f5f8fb;box-shadow:0 0 7px white}.radarLabel{font-size:8px;letter-spacing:1.5px;color:#c2d5dc;margin-top:4px}
+#bottom{position:fixed;z-index:3;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:flex-end;gap:8px;pointer-events:none}.movePanel{pointer-events:auto;padding:7px;background:rgba(5,14,22,.55);border:1px solid #d7edf32a;border-radius:15px}.dpad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px);gap:4px}.padbtn,.action{border:1px solid #d7edf34a;background:rgba(10,23,34,.86);color:#f6fbff;border-radius:11px;font-weight:800;touch-action:none}.padbtn{font-size:17px}.padbtn:active,.padbtn.down,.action:active,.action.active{background:#23556a;border-color:#8ce8ff}.moveCaption{font-size:7px;color:#9fb6c2;letter-spacing:1.1px;text-align:center;margin-top:5px}.controlPanel{pointer-events:auto;width:min(48vw,270px);padding:9px 10px}.panelHead{display:flex;align-items:center;justify-content:space-between;font-size:9px;font-weight:800;letter-spacing:1.2px;margin-bottom:6px}.panelHead span:last-child{color:var(--cyan);font-variant-numeric:tabular-nums}.sliderRow{margin:6px 0}.sliderLabel{display:flex;justify-content:space-between;color:#c5d5dc;font-size:9px;margin-bottom:3px}.sliderLabel b{color:#fff;font-weight:700}input[type=range]{width:100%;height:16px;margin:0;accent-color:var(--cyan);touch-action:pan-x}.actionRow{display:flex;gap:6px;margin-top:5px}.action{flex:1;padding:10px 6px;font-size:9px;letter-spacing:.7px;white-space:nowrap}.action.primary{background:#8ce8ff;color:#081720;border-color:#8ce8ff}.action.warning{color:#ffd477}.toast{position:fixed;z-index:4;left:50%;top:48%;transform:translate(-50%,-50%);padding:11px 15px;background:#091722eF;border:1px solid #8ce8ff77;border-radius:12px;font-size:11px;letter-spacing:1px;text-align:center;max-width:85vw;opacity:0;transition:opacity .22s;pointer-events:none}.hidden{display:none!important}
+#start{position:fixed;z-index:10;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#0b1724eF,#132331d9)}#startCard{width:min(90vw,410px);padding:24px;border:1px solid #b4d8e344;border-radius:19px;background:#08131fee;box-shadow:0 20px 70px #000a;text-align:center}#startCard h1{font-size:25px;letter-spacing:3px;margin:0 0 7px}#startCard .sub{font-size:11px;color:#9eb7c4;letter-spacing:1px}#startCard p{font-size:12px;color:#b9cbd4;line-height:1.65;margin:14px 0}#startBtn{width:100%;border:0;border-radius:11px;padding:14px 20px;background:var(--cyan);color:#06131b;font-weight:900;letter-spacing:1.4px}#startCard .tiny{font-size:9px;color:#718d9b;margin-bottom:0}
+@media(max-width:520px){.brand{padding:7px 9px}.brand b{font-size:10px}.brand small{font-size:7px}.stat{min-width:49px;padding:6px 7px}.stat strong{font-size:13px}.mission{top:60px;max-width:154px;font-size:9px;padding:7px 8px}.radarWrap{top:60px;width:75px}.radar{width:75px;height:75px}.radarLabel{font-size:7px}.dpad{grid-template-columns:repeat(3,37px);grid-template-rows:repeat(2,37px)}.padbtn{font-size:15px}.controlPanel{width:min(51vw,235px);padding:7px 8px}.panelHead{font-size:8px}.sliderLabel{font-size:8px}.action{font-size:8px;padding:9px 4px}.movePanel{padding:6px}}
+@media(max-height:460px){.mission,.radarWrap{display:none}#bottom{bottom:5px}.controlPanel{padding:5px 7px}.sliderRow{margin:3px 0}.action{padding:7px 4px}.dpad{grid-template-rows:repeat(2,34px)}.moveCaption{display:none}}
 </style>
 </head>
 <body>
 <div id="game"></div><div id="vignette"></div>
-<div class="topbar"><div class="brand"><b>TWISTEDSTORM</b><small>REBORN • FIELD OPERATIONS</small></div><div class="stats"><div class="panel stat"><span>RANK</span><strong id="rank">EF0</strong></div><div class="panel stat"><span>POINTS</span><strong id="points">0</strong></div><div class="panel stat"><span>WIND</span><strong id="wind">42</strong></div></div></div>
-<div id="mission" class="panel"><b>FIELD BRIEFING</b><br>Explore the plains. Approach the storm safely and observe its movement.</div>
-<div id="radar"><div class="ring"></div><div class="ring two"></div><div id="radarDot"></div></div><div id="radarLabel">LIVE RADAR</div>
-<div id="bottom"><div id="controls"><div class="pad"><span></span><button class="control" data-key="forward">▲</button><span></span><button class="control" data-key="left">◀</button><button class="control" data-key="back">▼</button><button class="control" data-key="right">▶</button></div></div><div><div class="hint">MOBILE FIELD CONTROLS</div><div class="rightActions"><button class="action" id="camBtn">CAMERA</button><button class="action" id="scanBtn">SCAN AREA</button></div></div></div>
-<div id="toast"></div>
-<div id="start"><div id="startCard"><h1>TWISTEDSTORM<br>REBORN</h1><p>Open-world storm observation simulator<br>Explore the county, track the storm, and build your field career.</p><button id="startBtn">ENTER THE FIELD</button><p style="font-size:9px">Prototype build • Mobile controls enabled</p></div></div>
+<div class="top"><div class="brand glass"><b>TWISTEDSTORM</b><small>REBORN • TORNADO CONTROL</small></div><div class="stats"><div class="stat glass"><span>CLASS</span><strong id="rank">EF3</strong></div><div class="stat glass"><span>DAMAGE</span><strong id="damage">0</strong></div><div class="stat glass"><span>WIND MPH</span><strong id="windRead">180</strong></div></div></div>
+<div class="mission glass"><b>YOU ARE THE STORM</b><br>Move the tornado across the county. Raise your wind and pull objects into the vortex to cause destruction.</div>
+<div class="radarWrap"><div class="radar"><i class="r1"></i><i class="r2"></i><i class="center"></i><i class="dot" id="radarDot"></i></div><div class="radarLabel">STORM POSITION</div></div>
+<div id="bottom">
+  <div class="movePanel"><div class="dpad"><span></span><button class="padbtn" data-move="up">▲</button><span></span><button class="padbtn" data-move="left">◀</button><button class="padbtn" data-move="down">▼</button><button class="padbtn" data-move="right">▶</button></div><div class="moveCaption">MOVE TORNADO</div></div>
+  <div class="controlPanel glass"><div class="panelHead"><span>STORM CONTROLS</span><span id="modeText">ACTIVE</span></div>
+    <div class="sliderRow"><div class="sliderLabel"><span>WIND POWER</span><b id="windLabel">180 MPH · EF3</b></div><input id="windSlider" type="range" min="65" max="300" step="1" value="180"></div>
+    <div class="sliderRow"><div class="sliderLabel"><span>FUNNEL SIZE</span><b id="sizeLabel">45 m</b></div><input id="sizeSlider" type="range" min="22" max="90" step="1" value="45"></div>
+    <div class="actionRow"><button id="vacuumBtn" class="action primary">SUCTION: ON</button><button id="spinBtn" class="action">SPIN: NORMAL</button></div>
+    <div class="actionRow"><button id="camBtn" class="action">CAMERA</button><button id="pauseBtn" class="action warning">PAUSE</button></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+<div id="start"><div id="startCard"><h1>TWISTEDSTORM<br>REBORN</h1><div class="sub">BECOME THE TORNADO</div><p>You control the storm itself. Move anywhere across the county, adjust wind power and funnel size, and switch suction on to pull nearby objects into your vortex.</p><button id="startBtn">UNLEASH THE TORNADO</button><p class="tiny">Touch controls • Keyboard support • Destructible world prototype</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
+'use strict';
 const root=document.getElementById('game'),toastEl=document.getElementById('toast');
-let scene,camera,renderer,player,storm,clock,started=false,thirdPerson=true,points=0,scanCooldown=0;
-const keys={forward:false,back:false,left:false,right:false},world={buildings:[],debris:[]};
-const showToast=(s)=>{toastEl.textContent=s;toastEl.style.opacity=1;clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.style.opacity=0,1600)};
-function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughness:rough})}
+let scene,camera,renderer,storm,clock,started=false,paused=false,followCam=true,suction=true,wind=180,funnelSize=45,spinRate=1,damage=0,toastTimer=0;
+const move={up:false,down:false,left:false,right:false};
+const destructibles=[],debris=[];
+const v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+const clamp=THREE.MathUtils.clamp;
+const mat=(color,rough=.9,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+function showToast(s){toastEl.textContent=s;toastEl.style.opacity='1';clearTimeout(toastTimer);toastTimer=setTimeout(()=>toastEl.style.opacity='0',1450)}
 function box(parent,x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
-function makeBuilding(x,z,w=8,d=7,h=4){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const wall=mat(0xb8b4a8),roof=mat(0x454b50),dark=mat(0x303b43),glass=new THREE.MeshStandardMaterial({color:0x8bb6c2,metalness:.25,roughness:.25});
- box(g,0,h/2,0,w,h,d,wall);box(g,0,h+.18,0,w+.35,.35,d+.35,roof);
- for(let side of [-1,1])for(let i=-1;i<=1;i++)box(g,i*w*.27,2,side*(d/2+.012),1.05,1.15,.04,glass);
- box(g,0,1.05,d/2+.03,1.1,2.1,.08,dark);
- // Simple porch and low steps, with no oversized interior furniture.
- box(g,0,.18,d/2+.9,w*.48,.25,1.5,mat(0x8b8980));
- world.buildings.push({x,z,w,d,h,group:g,health:100});
+function addDestructible(group,kind,threshold){destructibles.push({group,kind,threshold,broken:false})}
+function makeHouse(x,z,scale=1){
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(scale);scene.add(g);
+ const wall=mat(0xb9b7ab),roof=mat(0x4a4d4e),trim=mat(0x6b716c),glass=new THREE.MeshStandardMaterial({color:0x87b5c2,metalness:.12,roughness:.28});
+ box(g,0,1.75,-3.0,6,.35,.22,wall);box(g,0,1.75,3.0,6,.35,.22,wall);
+ box(g,-3,1.75,0,.22,.35,6,wall);box(g,3,1.75,0,.22,.35,6,wall);
+ box(g,0,.8,-3,5.9,1.6,.2,wall);box(g,0,.8,3,5.9,1.6,.2,wall);
+ box(g,-3,.8,0,.2,1.6,5.8,wall);box(g,3,.8,0,.2,1.6,5.8,wall);
+ const roofA=box(g,-1.55,3.25,0,3.55,.28,6.6,roof),roofB=box(g,1.55,3.25,0,3.55,.28,6.6,roof);roofA.rotation.z=-.18;roofB.rotation.z=.18;
+ box(g,0,.95,3.13,1,.15,.08,trim);box(g,-1.25,1.9,3.14,1.05,1,.05,glass);box(g,1.25,1.9,3.14,1.05,1,.05,glass);
+ box(g,0,.16,3.8,4.7,.28,1.7,mat(0x8b8980));
+ addDestructible(g,'building',140);
 }
-function init(){
- scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb4);scene.fog=new THREE.Fog(0x9eafb4,100,330);
- camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
- renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
- scene.add(new THREE.HemisphereLight(0xdcecff,0x6c735c,2));
- const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-80,120,60);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x777e61));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- // Broad highway loop and crossing county roads.
- const roadMat=mat(0x343b3e),lineMat=mat(0xd8d0a8);
- function road(x,z,w,d){box(scene,x,.035,z,w,.07,d,roadMat);if(w>d){for(let i=-Math.floor(w/12);i<=Math.floor(w/12);i++)box(scene,x+i*12,.078,z,w>100?3:2,.018,.18,lineMat)}else{for(let i=-Math.floor(d/12);i<=Math.floor(d/12);i++)box(scene,x,.078,z+i*12,.18,.018,2,lineMat)}}
- road(0,-105,270,10);road(0,105,270,10);road(-135,0,10,220);road(135,0,10,220);road(0,0,10,210);road(-55,20,130,5);road(65,-30,110,5);
- // Field grass patches, trees and a small roadside settlement.
- for(let i=0;i<160;i++){const x=(Math.random()-.5)*480,z=(Math.random()-.5)*480;if(Math.abs(x)<145&&Math.abs(z)<115)continue;const trunk=box(scene,x,.9,z,.45,1.8,.45,mat(0x594936));const crown=new THREE.Mesh(new THREE.ConeGeometry(2.5,6,7),mat(0x465d43));crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown)}
- [[-35,-24],[0,-25],[34,-25],[-35,32],[0,32],[36,32],[75,15]].forEach((p,i)=>makeBuilding(p[0],p[1],i===6?12:8,i===6?10:7,i===6?5:4));
- // Distant low hills.
- for(let i=0;i<22;i++){const hill=new THREE.Mesh(new THREE.ConeGeometry(18+Math.random()*18,15+Math.random()*22,7),mat(0x727e70));hill.position.set((Math.random()-.5)*520,-3,-190-Math.random()*100);scene.add(hill)}
- player=new THREE.Group();scene.add(player);const body=mat(0x263e4b),trim=mat(0xd2a64c);box(player,0,1.05,0,1.25,1.1,2.2,body);box(player,0,1.75,-.2,1.05,.65,1.15,mat(0x6d929b,.35));for(let x of [-.68,.68])for(let z of [-.65,.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,12),mat(0x171b1d));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);player.add(wheel)}box(player,0,.48,1.13,1.05,.18,.08,trim);player.position.set(0,0,70);
- storm=new THREE.Group();scene.add(storm);storm.position.set(68,0,-72);
- const funnelMat=new THREE.MeshStandardMaterial({color:0x4a5052,transparent:true,opacity:.75,roughness:1});
- for(let i=0;i<7;i++){const r=2.2+i*1.35,tor=new THREE.Mesh(new THREE.TorusGeometry(r,.75+i*.06,8,36),funnelMat);tor.rotation.x=Math.PI/2;tor.position.y=3+i*3.4;storm.add(tor)}
- const cloud=new THREE.Mesh(new THREE.SphereGeometry(15,16,10),new THREE.MeshStandardMaterial({color:0x59646b,roughness:1}));cloud.scale.set(1.7,.5,1.2);cloud.position.y=27;storm.add(cloud);
- clock=new THREE.Clock();window.addEventListener('resize',resize);animate();
+function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,2*s,0,.55*s,4*s,.55*s,mat(0x63492f));const crown=new THREE.Mesh(new THREE.ConeGeometry(2.15*s,6*s,7),mat(0x456346));crown.position.y=6*s;crown.castShadow=true;g.add(crown);addDestructible(g,'tree',65)}
+function makePole(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,4,0,.22,8,.22,mat(0x665b49));box(g,0,7.7,0,3,.16,.16,mat(0x665b49));addDestructible(g,'pole',110)}
+function makeCar(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,.75,0,2.1,.8,4,mat(color));box(g,0,1.35,-.15,1.75,.75,2,mat(0x83a9b3,.25));for(const a of [-1,1])for(const b of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,10),mat(0x171b1d));w.rotation.z=Math.PI/2;w.position.set(a*1.05,.4,b*1.35);g.add(w)}addDestructible(g,'vehicle',90)}
+function makeRoad(x,z,w,d){box(scene,x,.045,z,w,.09,d,mat(0x343b3e));const marks=mat(0xd8cfaa);if(w>d){for(let a=-Math.floor(w/14);a<=Math.floor(w/14);a++)box(scene,x+a*14,.1,z,3,.018,.18,marks)}else{for(let a=-Math.floor(d/14);a<=Math.floor(d/14);a++)box(scene,x,.1,z+a*14,.18,.018,3,marks)}}
+function buildWorld(){
+ const sky=new THREE.HemisphereLight(0xdcecff,0x687158,2.1);scene.add(sky);const sun=new THREE.DirectionalLight(0xffedcf,2.0);sun.position.set(-70,110,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(620,620),mat(0x737d60));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ for(let i=0;i<45;i++){const x=(Math.random()-.5)*550,z=(Math.random()-.5)*550;const patch=new THREE.Mesh(new THREE.CircleGeometry(3+Math.random()*8,9),mat(i%2?0x697657:0x7b8465));patch.rotation.x=-Math.PI/2;patch.position.set(x,.012,z);scene.add(patch)}
+ makeRoad(0,-110,280,11);makeRoad(0,110,280,11);makeRoad(-140,0,11,230);makeRoad(140,0,11,230);makeRoad(0,0,11,220);makeRoad(-60,18,130,5);makeRoad(65,-25,120,5);makeRoad(65,65,120,5);
+ const homes=[[-38,-30],[-12,-32],[15,-32],[42,-30],[-40,27],[-12,28],[16,28],[44,29],[82,12],[95,12],[-82,50],[-95,50],[75,-65],[95,-65],[-75,-72]];
+ homes.forEach((p,i)=>makeHouse(p[0],p[1],i%4===0?1.08:.88));
+ for(let i=0;i<46;i++){const side=i%2?1:-1;makeTree(side*(95+(i%5)*13),-145+i*6,.75+Math.random()*.35)}
+ for(let i=0;i<20;i++)makeTree(-145+i*15,145+(i%3)*10,.8+Math.random()*.35);
+ for(let x=-110;x<=110;x+=44){makePole(x,-95);makePole(x,95)}
+ makeCar(-65,3,0x9ca9ad);makeCar(62,45,0x8c483d);makeCar(108,-42,0x344c70);
+ for(let i=0;i<24;i++){const hill=new THREE.Mesh(new THREE.ConeGeometry(17+Math.random()*22,16+Math.random()*25,7),mat(0x77836f));hill.position.set((Math.random()-.5)*570,-2,-205-Math.random()*115);scene.add(hill)}
 }
+function makeTornado(){
+ storm=new THREE.Group();scene.add(storm);storm.position.set(0,0,0);
+ const funnelMat=new THREE.MeshStandardMaterial({color:0x4a5154,transparent:true,opacity:.72,roughness:1,side:THREE.DoubleSide,depthWrite:false});
+ const funnel=new THREE.Mesh(new THREE.CylinderGeometry(2.2,13,48,32,1,true),funnelMat);funnel.position.y=24;storm.add(funnel);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(1.3,8.2,39,28,1,true),new THREE.MeshStandardMaterial({color:0x26353d,transparent:true,opacity:.45,side:THREE.DoubleSide,depthWrite:false}));inner.position.y=20;storm.add(inner);
+ const cloudMat=new THREE.MeshStandardMaterial({color:0x566168,roughness:1,transparent:true,opacity:.9});
+ for(let i=0;i<6;i++){const cloud=new THREE.Mesh(new THREE.SphereGeometry(7.5,12,8),cloudMat);cloud.scale.set(1.4,.55,1.05);cloud.position.set(Math.cos(i*Math.PI/3)*11,45+Math.sin(i*2)*2,Math.sin(i*Math.PI/3)*8);storm.add(cloud)}
+ const ringMat=new THREE.MeshStandardMaterial({color:0x9ba5a8,transparent:true,opacity:.24,roughness:1});
+ for(let i=0;i<10;i++){const r=2.5+i*1.05;const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.18+(i%3)*.07,6,40),ringMat);ring.rotation.x=Math.PI/2;ring.position.y=4+i*4.1;ring.userData.spin=(i%2?1:-1)*(1+i*.05);storm.add(ring)}
+ storm.userData.rings=storm.children.filter(o=>o.geometry&&o.geometry.type==='TorusGeometry');
+}
+function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb4);scene.fog=new THREE.Fog(0x9eafb4,145,390);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);buildWorld();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
- storm.rotation.y+=dt*.42;storm.position.x=68+Math.sin(t*.055)*22;storm.position.z=-72+Math.cos(t*.04)*18;
- if(started){const speed=keys.forward?18:keys.back?-9:0;player.rotation.y+=(keys.left?.9:0)-(keys.right?.9:0);player.translateZ(-speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-250,250);player.position.z=THREE.MathUtils.clamp(player.position.z,-250,250)}
- const behind=new THREE.Vector3(0,thirdPerson?8:3,thirdPerson?13:0).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);const target=player.position.clone().add(behind);camera.position.lerp(target,.08);const look=player.position.clone().add(new THREE.Vector3(0,1.6,0));camera.lookAt(look);
- const dist=player.position.distanceTo(storm.position);document.getElementById('wind').textContent=Math.round(42+Math.max(0,1-dist/180)*115);
- const dot=document.getElementById('radarDot');dot.style.transform='translate('+Math.max(-38,Math.min(38,(storm.position.x-player.position.x)*.35))+'px,'+Math.max(-38,Math.min(38,(storm.position.z-player.position.z)*.35))+'px)';
- renderer.render(scene,camera)}
-function setKey(k,v){keys[k]=v}
-document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setKey(k,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setKey(k,false)))});
-document.getElementById('camBtn').onclick=()=>{thirdPerson=!thirdPerson;showToast(thirdPerson?'CHASE CAMERA':'HOOD CAMERA')};
-document.getElementById('scanBtn').onclick=()=>{if(scanCooldown>0)return;scanCooldown=4;points+=1;document.getElementById('points').textContent=points;showToast('AREA SCAN COMPLETE  •  +1 FIELD XP')};
-document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';started=true;showToast('FIELD OPERATIONS ACTIVE')};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false)});
-init();
+function rankFor(w){return w>=261?'EF5':w>=200?'EF4':w>=166?'EF3':w>=136?'EF2':w>=111?'EF2':w>=86?'EF1':'EF0'}
+function updateStats(){const rank=rankFor(wind);document.getElementById('rank').textContent=rank;document.getElementById('windRead').textContent=Math.round(wind);document.getElementById('damage').textContent=damage;document.getElementById('windLabel').textContent=Math.round(wind)+' MPH · '+rank;document.getElementById('sizeLabel').textContent=funnelSize+' m';storm.scale.set(funnelSize/45,1,funnelSize/45)}
+function fracture(item){if(item.broken)return;item.broken=true;const g=item.group;const parts=[...g.children];parts.forEach(part=>{scene.attach(part);const away=part.position.clone().sub(storm.position);const dist=Math.max(2,away.length());const tangent=v3(-away.z,0,away.x).normalize();const power=(wind/300)*16;part.userData.debris={velocity:v3((Math.random()-.5)*power+tangent.x*power*.6,2+Math.random()*power*.55,(Math.random()-.5)*power+tangent.z*power*.6),life:12+Math.random()*10,spin:v3(Math.random()*5,Math.random()*7,Math.random()*5)};debris.push(part)});scene.remove(g);damage+=item.kind==='building'?100:item.kind==='vehicle'?45:item.kind==='tree'?12:20;document.getElementById('damage').textContent=damage;if(debris.length>145){const old=debris.splice(0,debris.length-145);old.forEach(o=>{scene.remove(o);o.geometry?.dispose()})}}
+function affectWorld(dt){const baseRadius=funnelSize*.5;for(const item of destructibles){if(item.broken)continue;const pos=item.group.getWorldPosition(v3());const d=Math.hypot(pos.x-storm.position.x,pos.z-storm.position.z);const threshold=item.threshold;const reach=baseRadius*(wind>=200?1.55:wind>=136?1.25:1);if(d<reach&&wind>=threshold)fracture(item)}
+ for(let i=debris.length-1;i>=0;i--){const o=debris[i],p=o.userData.debris;if(!p)continue;const rel=o.position.clone().sub(storm.position);const dist=Math.max(1,Math.hypot(rel.x,rel.z));const radius=baseRadius*(suction?2.1:1.25);if(suction&&dist<radius*1.5){const tangent=v3(-rel.z,0,rel.x).normalize();const pull=(1-dist/(radius*1.5));p.velocity.x+=(-rel.x/dist)*pull*dt*13+tangent.x*dt*(wind/60);p.velocity.z+=(-rel.z/dist)*pull*dt*13+tangent.z*dt*(wind/60);p.velocity.y+=dt*(1.5+pull*3)}else p.velocity.y-=dt*9.8;o.position.addScaledVector(p.velocity,dt);o.rotation.x+=p.spin.x*dt;o.rotation.y+=p.spin.y*dt;o.rotation.z+=p.spin.z*dt;p.velocity.multiplyScalar(.992);p.life-=dt;if(o.position.y<.08){o.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.22;p.velocity.x*=.8;p.velocity.z*=.8}if(p.life<=0||o.position.y>95){scene.remove(o);debris.splice(i,1)}}}
+function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.down?1:0)-(move.up?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt;storm.position.x=clamp(storm.position.x,-255,255);storm.position.z=clamp(storm.position.z,-255,255)}
+function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){moveStorm(dt);storm.rotation.y+=dt*(.7+spinRate*wind/130);storm.children.forEach(o=>{if(o.userData.spin)o.rotation.y+=dt*o.userData.spin*spinRate});affectWorld(dt)}
+ const desired=camera.position.clone();if(followCam){const offset=v3(0,Math.max(32,funnelSize*.72),Math.max(78,funnelSize*1.55));desired.copy(storm.position).add(offset);camera.position.lerp(desired,.055);camera.lookAt(storm.position.x,15,storm.position.z)}else{camera.position.lerp(v3(storm.position.x+88,85,storm.position.z+90),.025);camera.lookAt(storm.position.x,0,storm.position.z)}
+ const dot=document.getElementById('radarDot');dot.style.transform='translate('+clamp(storm.position.x/255*31,-31,31)+'px,'+clamp(storm.position.z/255*31,-31,31)+'px)';renderer.render(scene,camera)}
+function bindMove(){document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;const on=e=>{e.preventDefault();move[key]=true;btn.classList.add('down');try{btn.setPointerCapture(e.pointerId)}catch(_){}};const off=()=>{move[key]=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,off))})}
+const windSlider=document.getElementById('windSlider'),sizeSlider=document.getElementById('sizeSlider');windSlider.addEventListener('input',()=>{wind=+windSlider.value;updateStats()});sizeSlider.addEventListener('input',()=>{funnelSize=+sizeSlider.value;updateStats()});
+document.getElementById('vacuumBtn').onclick=()=>{suction=!suction;const b=document.getElementById('vacuumBtn');b.textContent='SUCTION: '+(suction?'ON':'OFF');b.classList.toggle('active',suction);showToast(suction?'VORTEX SUCTION ENABLED':'SUCTION DISABLED')};
+document.getElementById('spinBtn').onclick=()=>{spinRate=spinRate===1?2.2:spinRate===2.2?.55:1;document.getElementById('spinBtn').textContent='SPIN: '+(spinRate===1?'NORMAL':spinRate===2.2?'FAST':'SLOW')};
+document.getElementById('camBtn').onclick=()=>{followCam=!followCam;showToast(followCam?'FOLLOW CAMERA':'WIDE CAMERA')};
+document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'RESUME':'PAUSE';document.getElementById('modeText').textContent=paused?'PAUSED':'ACTIVE';showToast(paused?'SIMULATION PAUSED':'SIMULATION RESUMED')};
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start').classList.add('hidden');started=true;showToast('TORNADO CONTROL ENABLED')};
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')move.up=true;if(k==='s'||k==='arrowdown')move.down=true;if(k==='a'||k==='arrowleft')move.left=true;if(k==='d'||k==='arrowright')move.right=true;if(k===' '){suction=!suction;document.getElementById('vacuumBtn').textContent='SUCTION: '+(suction?'ON':'OFF');e.preventDefault()}if(k==='+'||k==='='){windSlider.value=Math.min(300,+windSlider.value+10);wind=+windSlider.value;updateStats()}if(k==='-'||k==='_'){windSlider.value=Math.max(65,+windSlider.value-10);wind=+windSlider.value;updateStats()}if(k==='c')document.getElementById('camBtn').click();if(k==='p')document.getElementById('pauseBtn').click()});
+document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')move.up=false;if(k==='s'||k==='arrowdown')move.down=false;if(k==='a'||k==='arrowleft')move.left=false;if(k==='d'||k==='arrowright')move.right=false});document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(move).forEach(k=>move[k]=false)});
+bindMove();init();updateStats();
 })();
 </script>
 </body>
