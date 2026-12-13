@@ -294,7 +294,7 @@ function shapeTerrain(){
  const terrainSize=2400,segments=180;
  const geo=new THREE.PlaneGeometry(terrainSize,terrainSize,segments,segments);
  const pos=geo.attributes.position,colors=[];
- const settlements=[[0,0],[-520,-430],[505,430]];
+ const settlements=[[0,0],[-520,-430],[505,430],[-300,95],[315,-280],[360,250]];
  function smooth(a,b,v){const t=THREE.MathUtils.clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}
  function peak(x,z,cx,cz,rx,rz,height){const dx=(x-cx)/rx,dz=(z-cz)/rz;return height*Math.exp(-(dx*dx+dz*dz))}
  function terrainHeight(x,z){
