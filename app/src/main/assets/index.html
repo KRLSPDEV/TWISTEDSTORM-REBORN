@@ -391,27 +391,39 @@ function affectWorld(dt){
    p.carried=true;p.carryTime=0;p.orbitAngle=Math.atan2(rel.z,rel.x);p.orbitRadius=Math.max(9,Math.min(27,dist));p.velocity.set(0,0,0);carriedCount++;
   }
   if(p.carried){
-   p.carryTime+=dt;p.orbitAngle+=dt*(1.15+wind/190);
-   const rise=THREE.MathUtils.clamp(p.carryTime/1.8,0,1);
-   const orbitR=p.orbitRadius+Math.sin(p.carryTime*1.8)*2.2;
-   o.position.set(storm.position.x+Math.cos(p.orbitAngle)*orbitR,3+rise*(13+Math.min(12,wind/24))+Math.sin(p.carryTime*3)*1.8,storm.position.z+Math.sin(p.orbitAngle)*orbitR);
-   o.rotation.x+=p.spin.x*dt*.45;o.rotation.y+=p.spin.y*dt*.55;o.rotation.z+=p.spin.z*dt*.45;
+   // Heavy fragments are pulled into a loose, turbulent spiral instead of snapping to a fixed orbit.
+   p.carryTime+=dt;p.orbitAngle+=dt*(.72+wind/255);
+   const orbitR=p.orbitRadius+Math.sin(p.carryTime*1.35+p.orbitAngle)*2.8;
+   const targetX=storm.position.x+Math.cos(p.orbitAngle)*orbitR;
+   const targetZ=storm.position.z+Math.sin(p.orbitAngle)*orbitR;
+   const targetY=4+THREE.MathUtils.clamp(p.carryTime/2.8,0,1)*(9+Math.min(17,wind/19))+Math.sin(p.carryTime*2.1+p.orbitAngle)*2.3;
+   const spring=THREE.MathUtils.clamp(dt*2.1,0,1);
+   p.velocity.x+=(targetX-o.position.x)*spring*2.2;
+   p.velocity.z+=(targetZ-o.position.z)*spring*2.2;
+   p.velocity.y+=(targetY-o.position.y)*spring*2.0;
+   p.velocity.multiplyScalar(Math.pow(.985,dt*60));
+   o.position.addScaledVector(p.velocity,dt);
+   o.rotation.x+=p.spin.x*dt*.7;o.rotation.y+=p.spin.y*dt*.8;o.rotation.z+=p.spin.z*dt*.7;
    if(p.carryTime>=p.carryDuration){
     p.carried=false;p.release=true;
     const tangent=v3(-Math.sin(p.orbitAngle),0,Math.cos(p.orbitAngle));
-    p.velocity.set(tangent.x*(7+wind*.035)+(Math.random()-.5)*3,2+Math.random()*4,tangent.z*(7+wind*.035)+(Math.random()-.5)*3);
+    p.velocity.x+=tangent.x*(5+wind*.045)+(Math.random()-.5)*3;
+    p.velocity.y+=2+Math.random()*4;
+    p.velocity.z+=tangent.z*(5+wind*.045)+(Math.random()-.5)*3;
    }
   }else{
    if(!p.release&&suction&&inside){
-    const tangent=v3(-rel.z,0,rel.x).normalize(),pull=(1-dist/(radius*1.5));
-    p.velocity.x+=(-rel.x/dist)*pull*dt*13+tangent.x*dt*(wind/60);
-    p.velocity.z+=(-rel.z/dist)*pull*dt*13+tangent.z*dt*(wind/60);
-    p.velocity.y+=dt*(1.5+pull*3)
+    const tangent=v3(-rel.z,0,rel.x).normalize(),pull=THREE.MathUtils.clamp(1-dist/(radius*1.5),0,1);
+    const lift=THREE.MathUtils.clamp((wind-75)/145,.12,1)*(0.9+pull*3.8);
+    p.velocity.x+=(-rel.x/dist)*pull*dt*9+tangent.x*dt*(wind/78);
+    p.velocity.z+=(-rel.z/dist)*pull*dt*9+tangent.z*dt*(wind/78);
+    p.velocity.y+=(lift-9.8*.22)*dt;
+    if(p.velocity.y>0.5&&p.heavy&&inside&&carriedCount<12){p.carried=true;p.carryTime=0;p.orbitAngle=Math.atan2(rel.z,rel.x);p.orbitRadius=THREE.MathUtils.clamp(dist,7,30);carriedCount++}
    }else p.velocity.y-=dt*9.8;
    o.position.addScaledVector(p.velocity,dt);
    o.rotation.x+=p.spin.x*dt;o.rotation.y+=p.spin.y*dt;o.rotation.z+=p.spin.z*dt;
-   p.velocity.multiplyScalar(.992);
-   if(o.position.y<.08){o.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.22;p.velocity.x*=.8;p.velocity.z*=.8}
+   p.velocity.multiplyScalar(Math.pow(.992,dt*60));
+   if(o.position.y<.08){o.position.y=.08;if(p.velocity.y<0)p.velocity.y=Math.abs(p.velocity.y)*.18;p.velocity.x*=.82;p.velocity.z*=.82}
   }
   p.life-=dt;
   if(p.life<=0||o.position.y>110){scene.remove(o);o.geometry?.dispose();debris.splice(i,1)}
