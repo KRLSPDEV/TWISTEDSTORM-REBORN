@@ -74,7 +74,23 @@ function makeHouse(x,z,scale=1){
 function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,2*s,0,.55*s,4*s,.55*s,mat(0x63492f));const crown=new THREE.Mesh(new THREE.ConeGeometry(2.15*s,6*s,7),mat(0x456346));crown.position.y=6*s;crown.castShadow=true;g.add(crown);addDestructible(g,'tree',65)}
 function makePole(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,4,0,.22,8,.22,mat(0x665b49));box(g,0,7.7,0,3,.16,.16,mat(0x665b49));addDestructible(g,'pole',110)}
 function makeCar(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,.75,0,2.1,.8,4,mat(color));box(g,0,1.35,-.15,1.75,.75,2,mat(0x83a9b3,.25));for(const a of [-1,1])for(const b of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,10),mat(0x171b1d));w.rotation.z=Math.PI/2;w.position.set(a*1.05,.4,b*1.35);g.add(w)}addDestructible(g,'vehicle',90)}
-function makeRoad(x,z,w,d){box(scene,x,.045,z,w,.09,d,mat(0x343b3e));const marks=mat(0xd8cfaa);if(w>d){for(let a=-Math.floor(w/14);a<=Math.floor(w/14);a++)box(scene,x+a*14,.1,z,3,.018,.18,marks)}else{for(let a=-Math.floor(d/14);a<=Math.floor(d/14);a++)box(scene,x,.1,z+a*14,.18,.018,3,marks)}}
+function makeRoad(x,z,w,d){
+ const horizontal=w>=d,length=horizontal?w:d,width=horizontal?d:w;
+ const asphalt=mat(0x252c30,.96),shoulder=mat(0x505653,.98),lineWhite=mat(0xd7d7cc,.82),lineYellow=mat(0xd2b85b,.82);
+ box(scene,x,.045,z,w,.09,d,asphalt);
+ // Slightly lighter road shoulders and crisp edge lines.
+ for(const side of [-1,1]){
+  if(horizontal){box(scene,x,.052,z+side*(width*.43),length,.105,.42,shoulder);box(scene,x,.112,z+side*(width*.34),length,.025,.16,lineWhite)}
+  else{box(scene,x+side*(width*.43),.052,z,.42,.105,length,shoulder);box(scene,x+side*(width*.34),.112,z,.16,.025,length,lineWhite)}
+ }
+ // Broken center markings, scaled to road length.
+ const dashCount=Math.max(1,Math.floor(length/12));
+ for(let i=0;i<dashCount;i++){
+  const along=-length/2+6+i*12;
+  if(horizontal)box(scene,x+along,.116,z,5.4,.025,.16,lineYellow);
+  else box(scene,x,.116,z+along,.16,.025,5.4,lineYellow);
+ }
+}
 function buildWorld(){
  const sky=new THREE.HemisphereLight(0xdcecff,0x687158,2.1);scene.add(sky);const sun=new THREE.DirectionalLight(0xffedcf,2.0);sun.position.set(-70,110,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(620,620),mat(0x737d60));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
@@ -327,7 +343,9 @@ function citySlab(w,h,d,material,y){
 function makeCityBuilding(x,z,w,d,floors,style=0){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const palette=[0x9aabb4,0xb7b1a3,0x7d8b91,0xc1b8a8,0x8b999b,0xa6a2a0,0x777f87,0xb2a18e];
- const wall=mat(palette[style%palette.length],.78),glass=new THREE.MeshPhysicalMaterial({color:style%2?0x31566b:0x547f91,metalness:.42,roughness:.2,transparent:true,opacity:.94});
+ const wall=mat(palette[style%palette.length],.78);
+ const glassMats=Array.from({length:5},(_,i)=>new THREE.MeshPhysicalMaterial({color:[0x31566b,0x547f91,0x263f50,0x688c98,0x3d5966][i],metalness:.38,roughness:.18+i*.025,transparent:true,opacity:.92,emissive:i===4?0x382d1c:0x000000,emissiveIntensity:i===4?.28:0}));
+ const glass=glassMats[0];
  const trim=mat(style%2?0x252e35:0x515b60,.52,.28),height=3.25+Math.random()*.35;
  const tall=floors>=9,windowW=Math.max(.72,Math.min(1.28,w/Math.max(3,Math.floor(w/2.7))*.7));
  for(let f=0;f<floors;f++){
@@ -336,7 +354,7 @@ function makeCityBuilding(x,z,w,d,floors,style=0){
   for(let n=0;n<count;n++){
    const px=-w/2+(n+.5)*w/count,ww=Math.min(windowW,w/count*.76);
    for(const side of [-1,1]){
-    const pane=roundedSolid(ww,1.48,.12,glass,.08);pane.position.set(px,y,side*(d/2+.08));g.add(pane);
+    const pane=roundedSolid(ww,1.48,.12,glassMats[Math.random()<.13?4:Math.floor(Math.random()*4)],.08);pane.position.set(px,y,side*(d/2+.08));g.add(pane);
     const frame=mat(0x303b42,.48,.32);
     const sill=box(g,px,y-.82,side*(d/2+.13),ww+.16,.12,.16,trim);
     const lintel=box(g,px,y+.82,side*(d/2+.13),ww+.16,.1,.16,trim);
@@ -345,7 +363,7 @@ function makeCityBuilding(x,z,w,d,floors,style=0){
   const sideCount=Math.max(2,Math.floor(d/2.5));
   for(let n=0;n<sideCount;n++){
    const pz=-d/2+(n+.5)*d/sideCount;
-   for(const side of [-1,1]){const pane=roundedSolid(1.12,1.48,.12,glass,.08);pane.rotation.y=side*Math.PI/2;pane.position.set(side*(w/2+.08),y,pz);g.add(pane)}
+   for(const side of [-1,1]){const pane=roundedSolid(1.12,1.48,.12,glassMats[Math.random()<.13?4:Math.floor(Math.random()*4)],.08);pane.rotation.y=side*Math.PI/2;pane.position.set(side*(w/2+.08),y,pz);g.add(pane)}
   }
   const ledge=roundedSolid(w+.48,.16,d+.48,trim,.06);ledge.position.y=f*height+.12;g.add(ledge);
   if(floors<=6&&f>0&&f%2===0){
