@@ -831,46 +831,80 @@ function buildOutskirtsTown(){
  }
 }
 
+function makeDenseUrbanBuilding(x,z,w,d,floors,style=0){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const palettes=[0x9aabb4,0xb7b1a3,0x7d8b91,0xc1b8a8,0x8b999b,0xa6a2a0,0x777f87,0xb2a18e,0x788b91,0xb0a18e];
+ const wall=mat(palettes[style%palettes.length],.78),trim=mat(style%2?0x30383d:0x566168,.58,.25);
+ const glassColors=[0x31566b,0x547f91,0x263f50,0x688c98,0x3d5966];
+ const glassMats=glassColors.map(c=>new THREE.MeshPhysicalMaterial({color:c,metalness:.32,roughness:.22,transparent:true,opacity:.94}));
+ const h=3.15+Math.random()*.25,totalH=floors*h;
+ g.add(citySlab(w,h*floors,d,wall,0));
+ const columns=Math.max(3,Math.floor(w/2.6)),rows=floors;
+ const frontGeo=new THREE.BoxGeometry(1.15,1.42,.12),sideGeo=new THREE.BoxGeometry(.12,1.42,1.15);
+ const front=new THREE.InstancedMesh(frontGeo,glassMats[style%glassMats.length],rows*columns*2);
+ const sideCount=Math.max(3,Math.floor(d/2.7));
+ const sides=new THREE.InstancedMesh(sideGeo,glassMats[(style+2)%glassMats.length],rows*sideCount*2);
+ const dummy=new THREE.Object3D();let k=0;
+ for(let f=0;f<rows;f++)for(let n=0;n<columns;n++){
+  const px=-w/2+(n+.5)*w/columns,yy=f*h+1.72;
+  for(const sign of [-1,1]){dummy.position.set(px,yy,sign*(d/2+.075));dummy.rotation.set(0,0,0);dummy.updateMatrix();front.setMatrixAt(k++,dummy.matrix)}
+ }
+ k=0;
+ for(let f=0;f<rows;f++)for(let n=0;n<sideCount;n++){
+  const pz=-d/2+(n+.5)*d/sideCount,yy=f*h+1.72;
+  for(const sign of [-1,1]){dummy.position.set(sign*(w/2+.075),yy,pz);dummy.rotation.set(0,sign*Math.PI/2,0);dummy.updateMatrix();sides.setMatrixAt(k++,dummy.matrix)}
+ }
+ front.instanceMatrix.needsUpdate=true;sides.instanceMatrix.needsUpdate=true;g.add(front,sides);
+ for(let f=1;f<floors;f++)box(g,0,f*h,d/2+.09,w,.12,.18,trim).castShadow=false;
+ for(const sx of [-1,1])for(const sz of [-1,1]){
+  const pier=roundedSolid(.32,totalH,.32,trim,.08);pier.position.set(sx*(w/2-.2),totalH/2,sz*(d/2+.09));g.add(pier);
+ }
+ const podium=citySlab(w+1,.85,d+1,mat(palettes[(style+3)%palettes.length],.72),0);podium.position.y=.03;g.add(podium);
+ const storefront=new THREE.Mesh(new THREE.BoxGeometry(w*.72,2.25,.16),glassMats[1]);storefront.position.set(0,1.35,d/2+.14);g.add(storefront);
+ box(g,0,2.75,d/2+.25,w*.58,.42,.28,mat([0x244e64,0x74433a,0x3d594d,0x4c4b67][style%4],.55,.1));
+ for(const side of [-1,1]){box(g,side*(w/2+.08),totalH+.32,0,.24,.62,d+.25,trim);box(g,0,totalH+.32,side*(d/2+.08),w+.25,.62,.24,trim)}
+ for(let q=0;q<(floors>8?3:1);q++)box(g,(q-1)*w*.2,totalH+.72,(q%2?1:-1)*d*.18,Math.min(2.8,w*.2),.8,Math.min(2.3,d*.2),mat(0x69777c,.72,.18));
+ addDestructible(g,'building',floors>8?145:95);
+}
 function buildDowntown(){
- const cx=-520,cz=-430;
- // A dense downtown grid with wide avenues, sidewalks and varied building heights.
- for(let i=-3;i<=3;i++){
-  makeRoad(cx+i*62,cz,15,540);makeRoad(cx,cz+i*62,540,15);
-  const walkA=box(scene,cx+i*62+10,.16,cz,3.2,.28,520,mat(0x999a91));
-  const walkB=box(scene,cx, .16,cz+i*62+10,520,.28,3.2,mat(0x999a91));
+ // A continuous 8-by-8 urban grid placed beside the starting county.
+ const cx=-170,cz=-165,spacing=50,half=4;
+ for(let i=-half;i<=half;i++){
+  const offset=i*spacing;
+  makeRoad(cx+offset,cz,14,spacing*9);
+  makeRoad(cx,cz+offset,spacing*9,14);
+  const walkA=box(scene,cx+offset+9,.16,cz,2.8,.24,spacing*9,mat(0x92958e));
+  const walkB=box(scene,cx,.16,cz+offset+9,spacing*9,.24,2.8,mat(0x92958e));
   walkA.receiveShadow=walkB.receiveShadow=true;
  }
+ // Every block gets multiple buildings; central blocks rise into a skyline.
+ for(let i=-half;i<half;i++)for(let j=-half;j<half;j++){
+  const bx=cx+(i+.5)*spacing,bz=cz+(j+.5)*spacing,radial=Math.hypot(i+.5,j+.5),central=radial<2.25;
+  makeDenseUrbanBuilding(bx-9+(Math.random()-.5)*2,bz-9+(Math.random()-.5)*2,16+Math.random()*3,17+Math.random()*3,central?8+Math.floor(Math.random()*9):3+Math.floor(Math.random()*6),Math.floor(Math.random()*10));
+  makeDenseUrbanBuilding(bx+9+(Math.random()-.5)*2,bz+9+(Math.random()-.5)*2,16+Math.random()*3,17+Math.random()*3,central?6+Math.floor(Math.random()*8):3+Math.floor(Math.random()*5),Math.floor(Math.random()*10));
+  if(Math.random()<.58)makeDenseUrbanBuilding(bx-9,bz+10,15+Math.random()*2,15+Math.random()*2,central?5+Math.floor(Math.random()*8):2+Math.floor(Math.random()*5),Math.floor(Math.random()*10));
+ }
+ makeDenseUrbanBuilding(cx-28,cz-28,27,27,23,2);
+ makeDenseUrbanBuilding(cx+27,cz+26,25,25,19,0);
+ makeDenseUrbanBuilding(cx-78,cz+76,23,24,15,6);
+ makeDenseUrbanBuilding(cx+78,cz-76,24,23,17,4);
+ const plaza=new THREE.Mesh(new THREE.CircleGeometry(18,40),mat(0x9a9b8e));plaza.rotation.x=-Math.PI/2;plaza.position.set(cx+25,.19,cz+25);scene.add(plaza);
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI*2/12,tree=new THREE.Group();tree.position.set(cx+25+Math.cos(a)*14,0,cz+25+Math.sin(a)*14);scene.add(tree);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,3.1,8),mat(0x59442f));trunk.position.y=1.55;tree.add(trunk);
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2,1),mat(0x416849));crown.position.y=3.6;tree.add(crown);addDestructible(tree,'tree',65);
+ }
  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
-  if(Math.abs(i)===3&&Math.abs(j)===3&&Math.random()<.45)continue;
-  if(Math.random()<.09)continue;
-  const x=cx+i*62+(Math.random()-.5)*9,z=cz+j*62+(Math.random()-.5)*9;
-  const w=27+Math.random()*13,d=27+Math.random()*13;
-  const floors=(Math.abs(i)+Math.abs(j)<2)?(Math.random()<.55?12+Math.floor(Math.random()*11):6+Math.floor(Math.random()*5)):(Math.random()<.2?8+Math.floor(Math.random()*5):3+Math.floor(Math.random()*5));
-  makeCityBuilding(x,z,w,d,floors,Math.floor(Math.random()*8));
+  const x=cx+i*spacing+8,z=cz+j*spacing+8,pole=new THREE.Group();pole.position.set(x,0,z);scene.add(pole);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.1,.15,6.2,8),mat(0x3e484d));shaft.position.y=3.1;pole.add(shaft);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,2,8),mat(0x3e484d));arm.rotation.z=Math.PI/2;arm.position.set(.8,5.7,0);pole.add(arm);
+  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.28,8,7),new THREE.MeshBasicMaterial({color:0xffe7a0}));lamp.position.set(1.7,5.55,0);pole.add(lamp);addDestructible(pole,'pole',95);
  }
- // Distinct landmark towers frame the skyline.
- makeCityBuilding(cx-35,cz-35,39,39,24,2);
- makeCityBuilding(cx+42,cz+34,34,34,19,0);
- makeCityBuilding(cx-170,cz+145,32,29,13,6);
- makeCityBuilding(cx+170,cz-145,36,31,15,4);
- // Public square, trees, benches and planters.
- const plaza=new THREE.Mesh(new THREE.CircleGeometry(30,48),mat(0x9a9b8e));plaza.rotation.x=-Math.PI/2;plaza.position.set(cx+115,.19,cz+112);scene.add(plaza);
- for(let i=0;i<24;i++){
-  const a=i*Math.PI*2/24,tree=new THREE.Group();tree.position.set(cx+115+Math.cos(a)*23,0,cz+112+Math.sin(a)*23);scene.add(tree);
-  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,3.6,9),mat(0x59442f));trunk.position.y=1.8;tree.add(trunk);
-  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.4,2),mat(0x416849));crown.position.y=4.1;tree.add(crown);addDestructible(tree,'tree',65);
+ for(let i=0;i<28;i++){
+  const roadIndex=Math.floor(Math.random()*7)-3,along=Math.floor(Math.random()*7)-3;
+  const x=cx+roadIndex*spacing+(Math.random()<.5?-1:1)*10,z=cz+along*spacing+(Math.random()-.5)*25;
+  const car=makeCar(x,z,[0x263c52,0x9b4436,0xb7b8b0,0x34383d,0x526b54,0x8a795d][i%6]);car.rotation.y=Math.random()<.5?0:Math.PI/2;
  }
- for(let i=0;i<8;i++){const bench=box(scene,cx+95+(i%4)*13,.65,cz+90+Math.floor(i/4)*42,3.2,.22,.75,mat(0x66513e));box(scene,cx+95+(i%4)*13,.95,cz+90+Math.floor(i/4)*42,3.2,.16,.16,mat(0x343b3e))}
- // Traffic lights, street lamps and signal heads at key intersections.
- for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-  const x=cx+i*62+9,z=cz+j*62+9,pole=new THREE.Group();pole.position.set(x,0,z);scene.add(pole);
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,7,9),mat(0x3e484d));shaft.position.y=3.5;pole.add(shaft);
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.5,8),mat(0x3e484d));arm.rotation.z=Math.PI/2;arm.position.set(1,6.6,0);pole.add(arm);
-  const lamp=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),new THREE.MeshStandardMaterial({color:0xffe7a0,emissive:0xffc45c,emissiveIntensity:.5}));lamp.position.set(2.1,6.4,0);pole.add(lamp);addDestructible(pole,'pole',95);
-  if((i+j)%2===0){const signal=box(scene,x+3.2,5.2,z, .48,1.45,.55,mat(0x20282c));for(let k=0;k<3;k++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),new THREE.MeshBasicMaterial({color:[0xe14c3e,0xe6c44e,0x55c878][k]}));bulb.position.set(x+3.2,5.62-k*.42,z+.3);scene.add(bulb)}}
- }
- // Parked cars line selected curbs; the existing traffic system supplies moving vehicles.
- for(let i=0;i<24;i++){const row=i<12? -1:1,n=i%12;const car=makeCar(cx-225+n*40,cz+row*185,[0x263c52,0x9b4436,0xb7b8b0,0x34383d,0x526b54][i%5]);car.rotation.y=row===1?Math.PI:0}
 }
 bindMove();init();updateStats();
 })();
