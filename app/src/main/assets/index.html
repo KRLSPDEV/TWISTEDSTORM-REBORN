@@ -505,7 +505,7 @@ let stormAudio=null,audioUnlocked=false,audioClock=0;
 function startStormAudio(){
  if(audioUnlocked)return;
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- const ctx=new AC(),master=ctx.createGain();master.gain.value=.72;master.connect(ctx.destination);
+ const ctx=new AC(),master=ctx.createGain();master.gain.value=.56;master.connect(ctx.destination);
  const roar=ctx.createGain();roar.gain.value=0;roar.connect(master);
  const low=ctx.createOscillator();low.type='triangle';low.frequency.value=48;
  const lowGain=ctx.createGain();lowGain.gain.value=.12;low.connect(lowGain);lowGain.connect(roar);low.start();
@@ -533,10 +533,11 @@ function updateStormAudio(dt){
  a.mid.frequency.setTargetAtTime(65+wind*.12,a.ctx.currentTime,.7);
  a.filter.frequency.setTargetAtTime(350+wind*1.8,a.ctx.currentTime,1);
  // A distant emergency siren fades in as the storm approaches a settlement.
- const warning=clamp((760-nearest)/430,0,1);
- a.sirenGain.gain.setTargetAtTime(warning*.105,a.ctx.currentTime,.8);
- const sweep=(Math.sin(audioClock*2.15)+1)*.5;
- a.siren.frequency.setTargetAtTime(570+sweep*520,a.ctx.currentTime,.08);
+ const warning=clamp((650-nearest)/520,0,1);
+ // Keep the town warning distant and gentle, not a loud, piercing looping alarm.
+ a.sirenGain.gain.setTargetAtTime(warning*.018,a.ctx.currentTime,2.8);
+ const sweep=(Math.sin(audioClock*.72)+1)*.5;
+ a.siren.frequency.setTargetAtTime(440+sweep*190,a.ctx.currentTime,.65);
 }
 function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){moveStorm(dt);updateStormTrail(dt);updateEndlessWorld();updateWeatherAndTraffic(dt);updateAtmosphere(dt);updatePeople(dt);updateStormAudio(dt);storm.rotation.y+=dt*(.7+spinRate*wind/130);storm.children.forEach(o=>{if(o.userData.spin)o.rotation.y+=dt*o.userData.spin*spinRate});affectWorld(dt)}
  const distance=followCam?Math.max(78,funnelSize*1.55):Math.max(118,funnelSize*2.5);const height=followCam?Math.max(32,funnelSize*.72):85;const horizontal=Math.sqrt(Math.max(16,distance*distance-height*height));const orbitDistance=horizontal/Math.max(.35,Math.cos(cameraPitch));const desired=v3(storm.position.x+Math.sin(cameraYaw)*orbitDistance*Math.cos(cameraPitch),storm.position.y+height+Math.sin(cameraPitch)*distance,storm.position.z+Math.cos(cameraYaw)*orbitDistance*Math.cos(cameraPitch));camera.position.lerp(desired,.075);camera.lookAt(storm.position.x,followCam?15:0,storm.position.z)
