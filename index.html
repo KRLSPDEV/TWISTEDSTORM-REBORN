@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101923">
+<title>TWISTEDSTORM REBORN</title>
+<style>
+:root{color-scheme:dark;--panel:rgba(9,17,26,.82);--line:rgba(190,218,235,.2);--cyan:#8ce8ff;--gold:#ffd477}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111b25;font-family:Inter,system-ui,Arial,sans-serif;color:#f3f7fa;touch-action:none}#game{position:fixed;inset:0}canvas{display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,13,22,.35),transparent 25%,transparent 65%,rgba(5,13,22,.4))}
+.topbar{position:fixed;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}.brand,.panel{background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(12px);box-shadow:0 8px 28px #0005;border-radius:13px}.brand{padding:10px 13px}.brand b{display:block;letter-spacing:2px;font-size:13px}.brand small{color:#a9bdca;font-size:9px;letter-spacing:2px}.stats{display:flex;gap:7px}.stat{padding:8px 11px;min-width:65px}.stat span{display:block;color:#a9bdca;font-size:9px;text-transform:uppercase;letter-spacing:1px}.stat strong{font-size:16px}
+#mission{position:fixed;top:76px;left:12px;padding:10px 13px;max-width:220px;font-size:11px;line-height:1.5;color:#dce8ee}#mission b{color:var(--gold);letter-spacing:1px}
+#radar{position:fixed;right:12px;top:80px;width:108px;height:108px;border-radius:50%;border:1px solid #9bd7df88;background:radial-gradient(circle,#17343a 0,#0c2028 70%);box-shadow:0 5px 24px #0007;overflow:hidden}#radar:before,#radar:after{content:"";position:absolute;background:#9bd7df44}#radar:before{left:50%;top:0;width:1px;height:100%}#radar:after{top:50%;left:0;height:1px;width:100%}.ring{position:absolute;border:1px solid #9bd7df33;border-radius:50%;inset:22%}.ring.two{inset:5%}#radarDot{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffcf6e;left:50%;top:50%;box-shadow:0 0 10px #ffcf6e}#radarLabel{position:fixed;right:25px;top:193px;font-size:8px;letter-spacing:1.5px;color:#c2d5dc}
+#bottom{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}#controls{display:flex;gap:8px;pointer-events:auto;align-items:flex-end}.pad{display:grid;grid-template-columns:repeat(3,43px);grid-template-rows:repeat(2,43px);gap:4px}.control,.action{border:1px solid #d7edf344;background:rgba(10,22,32,.76);color:white;border-radius:12px;font-weight:700;backdrop-filter:blur(8px);touch-action:none;user-select:none}.control{font-size:17px}.control:active,.action:active{background:#285166}.actions{display:flex;flex-direction:column;gap:7px}.action{padding:12px 14px;font-size:10px;letter-spacing:1px}.rightActions{display:flex;gap:7px;pointer-events:auto}.hint{font-size:9px;color:#b9cbd3;text-align:right;margin-bottom:7px;text-shadow:0 2px 4px #000}
+#toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;background:#091722df;border:1px solid #8ce8ff66;border-radius:12px;font-size:12px;letter-spacing:1px;opacity:0;transition:opacity .25s;pointer-events:none}#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#101d29dd,#101d29aa);z-index:5}#startCard{width:min(88vw,390px);padding:26px;border:1px solid #b4d8e344;border-radius:18px;background:#09131feF;box-shadow:0 20px 70px #0009;text-align:center}#startCard h1{font-size:24px;letter-spacing:3px;margin:0 0 6px}#startCard p{font-size:12px;color:#a9bdca;line-height:1.6}#startBtn{border:0;border-radius:10px;padding:14px 24px;background:#8ce8ff;color:#07131c;font-weight:900;letter-spacing:1.5px;margin-top:10px}
+@media(max-width:520px){.stats{gap:4px}.stat{min-width:54px;padding:7px}.stat strong{font-size:14px}#mission{top:72px;max-width:175px;font-size:10px}#radar{top:80px;width:88px;height:88px}#radarLabel{top:173px;right:18px}.pad{grid-template-columns:repeat(3,39px);grid-template-rows:repeat(2,39px)}.control{font-size:15px}.action{padding:11px 10px;font-size:9px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div class="topbar"><div class="brand"><b>TWISTEDSTORM</b><small>REBORN • FIELD OPERATIONS</small></div><div class="stats"><div class="panel stat"><span>RANK</span><strong id="rank">EF0</strong></div><div class="panel stat"><span>POINTS</span><strong id="points">0</strong></div><div class="panel stat"><span>WIND</span><strong id="wind">42</strong></div></div></div>
+<div id="mission" class="panel"><b>FIELD BRIEFING</b><br>Explore the plains. Approach the storm safely and observe its movement.</div>
+<div id="radar"><div class="ring"></div><div class="ring two"></div><div id="radarDot"></div></div><div id="radarLabel">LIVE RADAR</div>
+<div id="bottom"><div id="controls"><div class="pad"><span></span><button class="control" data-key="forward">▲</button><span></span><button class="control" data-key="left">◀</button><button class="control" data-key="back">▼</button><button class="control" data-key="right">▶</button></div></div><div><div class="hint">MOBILE FIELD CONTROLS</div><div class="rightActions"><button class="action" id="camBtn">CAMERA</button><button class="action" id="scanBtn">SCAN AREA</button></div></div></div>
+<div id="toast"></div>
+<div id="start"><div id="startCard"><h1>TWISTEDSTORM<br>REBORN</h1><p>Open-world storm observation simulator<br>Explore the county, track the storm, and build your field career.</p><button id="startBtn">ENTER THE FIELD</button><p style="font-size:9px">Prototype build • Mobile controls enabled</p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('game'),toastEl=document.getElementById('toast');
+let scene,camera,renderer,player,storm,clock,started=false,thirdPerson=true,points=0,scanCooldown=0;
+const keys={forward:false,back:false,left:false,right:false},world={buildings:[],debris:[]};
+const showToast=(s)=>{toastEl.textContent=s;toastEl.style.opacity=1;clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.style.opacity=0,1600)};
+function mat(color,rough=.9){return new THREE.MeshStandardMaterial({color,roughness:rough})}
+function box(parent,x,y,z,w,h,d,material){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function makeBuilding(x,z,w=8,d=7,h=4){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const wall=mat(0xb8b4a8),roof=mat(0x454b50),dark=mat(0x303b43),glass=new THREE.MeshStandardMaterial({color:0x8bb6c2,metalness:.25,roughness:.25});
+ box(g,0,h/2,0,w,h,d,wall);box(g,0,h+.18,0,w+.35,.35,d+.35,roof);
+ for(let side of [-1,1])for(let i=-1;i<=1;i++)box(g,i*w*.27,2,side*(d/2+.012),1.05,1.15,.04,glass);
+ box(g,0,1.05,d/2+.03,1.1,2.1,.08,dark);
+ // Simple porch and low steps, with no oversized interior furniture.
+ box(g,0,.18,d/2+.9,w*.48,.25,1.5,mat(0x8b8980));
+ world.buildings.push({x,z,w,d,h,group:g,health:100});
+}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb4);scene.fog=new THREE.Fog(0x9eafb4,100,330);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xdcecff,0x6c735c,2));
+ const sun=new THREE.DirectionalLight(0xffedcf,2.1);sun.position.set(-80,120,60);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(600,600),mat(0x777e61));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+ // Broad highway loop and crossing county roads.
+ const roadMat=mat(0x343b3e),lineMat=mat(0xd8d0a8);
+ function road(x,z,w,d){box(scene,x,.035,z,w,.07,d,roadMat);if(w>d){for(let i=-Math.floor(w/12);i<=Math.floor(w/12);i++)box(scene,x+i*12,.078,z,w>100?3:2,.018,.18,lineMat)}else{for(let i=-Math.floor(d/12);i<=Math.floor(d/12);i++)box(scene,x,.078,z+i*12,.18,.018,2,lineMat)}}
+ road(0,-105,270,10);road(0,105,270,10);road(-135,0,10,220);road(135,0,10,220);road(0,0,10,210);road(-55,20,130,5);road(65,-30,110,5);
+ // Field grass patches, trees and a small roadside settlement.
+ for(let i=0;i<160;i++){const x=(Math.random()-.5)*480,z=(Math.random()-.5)*480;if(Math.abs(x)<145&&Math.abs(z)<115)continue;const trunk=box(scene,x,.9,z,.45,1.8,.45,mat(0x594936));const crown=new THREE.Mesh(new THREE.ConeGeometry(2.5,6,7),mat(0x465d43));crown.position.set(x,4,z);crown.castShadow=true;scene.add(crown)}
+ [[-35,-24],[0,-25],[34,-25],[-35,32],[0,32],[36,32],[75,15]].forEach((p,i)=>makeBuilding(p[0],p[1],i===6?12:8,i===6?10:7,i===6?5:4));
+ // Distant low hills.
+ for(let i=0;i<22;i++){const hill=new THREE.Mesh(new THREE.ConeGeometry(18+Math.random()*18,15+Math.random()*22,7),mat(0x727e70));hill.position.set((Math.random()-.5)*520,-3,-190-Math.random()*100);scene.add(hill)}
+ player=new THREE.Group();scene.add(player);const body=mat(0x263e4b),trim=mat(0xd2a64c);box(player,0,1.05,0,1.25,1.1,2.2,body);box(player,0,1.75,-.2,1.05,.65,1.15,mat(0x6d929b,.35));for(let x of [-.68,.68])for(let z of [-.65,.65]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.22,12),mat(0x171b1d));wheel.rotation.z=Math.PI/2;wheel.position.set(x,.4,z);player.add(wheel)}box(player,0,.48,1.13,1.05,.18,.08,trim);player.position.set(0,0,70);
+ storm=new THREE.Group();scene.add(storm);storm.position.set(68,0,-72);
+ const funnelMat=new THREE.MeshStandardMaterial({color:0x4a5052,transparent:true,opacity:.75,roughness:1});
+ for(let i=0;i<7;i++){const r=2.2+i*1.35,tor=new THREE.Mesh(new THREE.TorusGeometry(r,.75+i*.06,8,36),funnelMat);tor.rotation.x=Math.PI/2;tor.position.y=3+i*3.4;storm.add(tor)}
+ const cloud=new THREE.Mesh(new THREE.SphereGeometry(15,16,10),new THREE.MeshStandardMaterial({color:0x59646b,roughness:1}));cloud.scale.set(1.7,.5,1.2);cloud.position.y=27;storm.add(cloud);
+ clock=new THREE.Clock();window.addEventListener('resize',resize);animate();
+}
+function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
+function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04),t=clock.elapsedTime;
+ storm.rotation.y+=dt*.42;storm.position.x=68+Math.sin(t*.055)*22;storm.position.z=-72+Math.cos(t*.04)*18;
+ if(started){const speed=keys.forward?18:keys.back?-9:0;player.rotation.y+=(keys.left?.9:0)-(keys.right?.9:0);player.translateZ(-speed*dt);player.position.x=THREE.MathUtils.clamp(player.position.x,-250,250);player.position.z=THREE.MathUtils.clamp(player.position.z,-250,250)}
+ const behind=new THREE.Vector3(0,thirdPerson?8:3,thirdPerson?13:0).applyAxisAngle(new THREE.Vector3(0,1,0),player.rotation.y);const target=player.position.clone().add(behind);camera.position.lerp(target,.08);const look=player.position.clone().add(new THREE.Vector3(0,1.6,0));camera.lookAt(look);
+ const dist=player.position.distanceTo(storm.position);document.getElementById('wind').textContent=Math.round(42+Math.max(0,1-dist/180)*115);
+ const dot=document.getElementById('radarDot');dot.style.transform='translate('+Math.max(-38,Math.min(38,(storm.position.x-player.position.x)*.35))+'px,'+Math.max(-38,Math.min(38,(storm.position.z-player.position.z)*.35))+'px)';
+ renderer.render(scene,camera)}
+function setKey(k,v){keys[k]=v}
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setKey(k,true)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>setKey(k,false)))});
+document.getElementById('camBtn').onclick=()=>{thirdPerson=!thirdPerson;showToast(thirdPerson?'CHASE CAMERA':'HOOD CAMERA')};
+document.getElementById('scanBtn').onclick=()=>{if(scanCooldown>0)return;scanCooldown=4;points+=1;document.getElementById('points').textContent=points;showToast('AREA SCAN COMPLETE  •  +1 FIELD XP')};
+document.getElementById('startBtn').onclick=()=>{document.getElementById('start').style.display='none';started=true;showToast('FIELD OPERATIONS ACTIVE')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(keys).forEach(k=>keys[k]=false)});
+init();
+})();
+</script>
+</body>
+</html>
