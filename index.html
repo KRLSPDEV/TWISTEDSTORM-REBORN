@@ -887,16 +887,17 @@ function makeCityBuilding(x,z,w,d,floors,style=0){
  return g;
 }
 function buildOutskirtsTown(){
- const cx=505,cz=430;
- for(let i=-2;i<=2;i++){makeRoad(cx+i*58,cz,12,370);makeRoad(cx,cz+i*58,370,12)}
- for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+ const cx=505,cz=430,spacing=58;
+ // Roads form the block boundaries; buildings belong in the centers between them.
+ for(let i=-2;i<=2;i++){makeRoad(cx+i*spacing,cz,12,370);makeRoad(cx,cz+i*spacing,370,12)}
+ for(let i=-2;i<2;i++)for(let j=-2;j<2;j++){
   if(Math.random()<.18)continue;
-  const x=cx+i*58+(Math.random()-.5)*8,z=cz+j*58+(Math.random()-.5)*8;
-  makeCityBuilding(x,z,25+Math.random()*9,24+Math.random()*9,2+Math.floor(Math.random()*5),Math.floor(Math.random()*6));
+  const x=cx+(i+.5)*spacing+(Math.random()-.5)*5,z=cz+(j+.5)*spacing+(Math.random()-.5)*5;
+  makeCityBuilding(x,z,22+Math.random()*7,21+Math.random()*7,2+Math.floor(Math.random()*5),Math.floor(Math.random()*6));
  }
- // Town hall and a low-rise shopping center.
- makeCityBuilding(cx-75,cz-75,43,35,5,1);
- makeCityBuilding(cx+75,cz+75,48,38,3,3);
+ // Larger civic and retail buildings remain centered inside their blocks.
+ makeCityBuilding(cx-87,cz-87,38,34,5,1);
+ makeCityBuilding(cx+87,cz+87,42,36,3,3);
  for(let i=0;i<10;i++){
   const tree=new THREE.Group();tree.position.set(cx-160+i*35,0,cz+150);scene.add(tree);
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,3.4,8),mat(0x5a432f));trunk.position.y=1.7;tree.add(trunk);
