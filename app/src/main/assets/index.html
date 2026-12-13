@@ -28,12 +28,27 @@
 #start{position:fixed;z-index:10;inset:0;display:grid;place-items:center;background:linear-gradient(180deg,#0b1724eF,#132331d9)}#startCard{width:min(90vw,410px);padding:24px;border:1px solid #b4d8e344;border-radius:19px;background:#08131fee;box-shadow:0 20px 70px #000a;text-align:center}#startCard h1{font-size:25px;letter-spacing:3px;margin:0 0 7px}#startCard .sub{font-size:11px;color:#9eb7c4;letter-spacing:1px}#startCard p{font-size:12px;color:#b9cbd4;line-height:1.65;margin:14px 0}#startBtn{width:100%;border:0;border-radius:11px;padding:14px 20px;background:var(--cyan);color:#06131b;font-weight:900;letter-spacing:1.4px}#startCard .tiny{font-size:9px;color:#718d9b;margin-bottom:0}
 @media(max-width:520px){.brand{padding:7px 9px}.brand b{font-size:10px}.brand small{font-size:7px}.stat{min-width:49px;padding:6px 7px}.stat strong{font-size:13px}.mission{top:60px;max-width:154px;font-size:9px;padding:7px 8px}.radarWrap{top:60px;width:75px}.radar{width:75px;height:75px}.radarLabel{font-size:7px}.dpad{grid-template-columns:repeat(3,37px);grid-template-rows:repeat(2,37px)}.padbtn{font-size:15px}.controlPanel{width:min(51vw,235px);padding:7px 8px}.panelHead{font-size:8px}.sliderLabel{font-size:8px}.action{font-size:8px;padding:9px 4px}.movePanel{padding:6px}}
 @media(max-height:460px){.mission,.radarWrap{display:none}#bottom{bottom:5px}.controlPanel{padding:5px 7px}.sliderRow{margin:3px 0}.action{padding:7px 4px}.dpad{grid-template-rows:repeat(2,34px)}.moveCaption{display:none}}
+
+#damageMapOpen{position:fixed;z-index:4;left:10px;top:166px;pointer-events:auto;border:1px solid #9bd7df88;background:#101f2bdc;color:#eaf8ff;border-radius:9px;padding:9px 11px;font-size:9px;font-weight:900;letter-spacing:1px;box-shadow:0 4px 14px #0006;min-height:38px}
+#damageMap{position:fixed;z-index:30;inset:0;background:#06111bf2;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:9px}
+#damageMap.hidden{display:none!important}
+#damageMapHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#damageMapHead strong{font-size:13px;letter-spacing:1.4px}
+#damageMapHead small{display:block;color:#a9bdca;font-size:9px;margin-top:3px}
+#damageMapClose{min-width:76px;min-height:40px;border:1px solid #ffffff44;border-radius:8px;background:#263944;color:white;font-size:10px;font-weight:900}
+#damageMapCanvas{width:100%;flex:1;min-height:120px;border:1px solid #9bd7df55;border-radius:12px;background:#0d2029;touch-action:pan-y}
+#damageMapLegend{display:flex;flex-wrap:wrap;gap:8px 13px;font-size:9px;color:#d7e5eb}
+.mapLegendItem{display:flex;align-items:center;gap:5px}
+.mapSwatch{width:9px;height:9px;border-radius:50%;display:inline-block}
+#damageMapRegions{font-size:10px;color:#c2d5dc;line-height:1.5;max-height:54px;overflow:auto}
+@media(max-height:460px){#damageMapOpen{top:112px}#damageMap{gap:5px;padding-top:5px;padding-bottom:5px}#damageMapRegions{max-height:32px}}
 </style>
 </head>
 <body>
 <div id="game"></div><div id="vignette"></div>
 <div class="top"><div class="brand glass"><svg class="brandMark" viewBox="0 0 64 64" aria-label="TWISTEDSTORM icon" role="img"><path d="M7 17C18 3 47 5 53 17c5 10-10 16-23 10-8-4-6-11 1-11 5 0 8 3 8 5" fill="none" stroke="#e7f7ff" stroke-width="5" stroke-linecap="round"/><path d="M34 23c-2 9-8 19-19 32 16-3 29-13 32-26 1-6-2-10-5-13" fill="#65cde8"/><path d="M7 57h50" stroke="#ffd477" stroke-width="3" stroke-linecap="round"/></svg><div class="brandText"><b>TWISTEDSTORM</b><small>REBORN • TORNADO CONTROL</small></div></div><div class="stats"><div class="stat glass"><span>CLASS</span><strong id="rank">EF3</strong></div><div class="stat glass"><span>SCORE</span><strong id="damage">0</strong></div><div class="stat glass"><span>WIND MPH</span><strong id="windRead">100</strong></div></div></div>
 <div class="mission glass"><b>YOU ARE THE STORM</b><br>Start at EF1. Destroy buildings to earn points and unlock stronger EF ratings. Your wind power increases only when you rank up.</div>
+<button id="damageMapOpen" type="button">DAMAGE MAP · 0</button>
 <div class="radarWrap"><div class="radar"><i class="r1"></i><i class="r2"></i><i class="center"></i><i class="dot" id="radarDot"></i></div><div class="radarLabel">STORM POSITION</div></div>
 <div id="bottom">
   <div class="movePanel"><div class="joyBase" id="moveJoystick" aria-label="Tornado movement joystick"><div class="joyKnob" id="joyKnob"></div></div><div class="moveCaption">MOVE TORNADO</div></div>
@@ -45,6 +60,16 @@
 </div>
 <div id="endRunDock" class="hidden"><button id="endRunBtn" type="button">END RUN</button><div id="endRunConfirm" class="hidden">End this EF5 run and view your results?<div class="confirmActions"><button id="cancelEndRun" type="button">KEEP PLAYING</button><button id="confirmEndRun" type="button">END RUN</button></div></div></div>
 <div id="runComplete" class="hidden"><div id="runCompleteCard"><h2>RUN COMPLETE</h2><p>EF5 tornado achieved.<br><strong id="finalScore"></strong><br>Your storm run has ended.</p><button id="newRunBtn" type="button">START NEW RUN</button></div></div>
+<section id="damageMap" class="hidden" aria-label="Storm damage map">
+ <div id="damageMapHead"><div><strong>STORM DAMAGE MAP</strong><small id="damageMapSummary">No destruction recorded yet</small></div><button id="damageMapClose" type="button">CLOSE ✕</button></div>
+ <canvas id="damageMapCanvas"></canvas>
+ <div id="damageMapLegend">
+  <span class="mapLegendItem"><i class="mapSwatch" style="background:#ff4b4b"></i>Buildings</span>
+  <span class="mapLegendItem"><i class="mapSwatch" style="background:#54d98a"></i>Trees</span>
+  <span class="mapLegendItem"><i class="mapSwatch" style="background:#ffd34d"></i>Vehicles</span>
+  <span class="mapLegendItem"><i class="mapSwatch" style="background:#bd83ff"></i>Other</span>
+ </div><div id="damageMapRegions">Affected regions: none</div>
+</section>
 <div id="toast" class="toast"></div>
 <div id="start"><div id="startCard"><h1>TWISTEDSTORM<br>REBORN</h1><div class="sub">BECOME THE TORNADO</div><p>Start as an EF1 tornado. Destroy buildings to earn points, then automatically unlock EF2, EF3, EF4 and EF5. Wind power is locked to your current rank.</p><button id="startBtn">UNLEASH THE TORNADO</button><p class="tiny">Touch controls • Keyboard support • Destructible world prototype</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
@@ -55,6 +80,7 @@ const root=document.getElementById('game'),toastEl=document.getElementById('toas
 let scene,camera,renderer,storm,clock,started=false,paused=false,followCam=true,suction=true,wind=100,funnelSize=45,spinRate=1,damage=0,toastTimer=0;
 const move={up:false,down:false,left:false,right:false};
 const destructibles=[],debris=[],stormTrail=[];
+const destroyedRecords=[];let damageMapWasPaused=false;
 let trailLastX=0,trailLastZ=0,trailDistance=0;
 let cameraYaw=0,cameraPitch=.24,cameraDragging=false,lastLookX=0,lastLookY=0;
 let atmosphereClouds=[],groundMists=[],lightningLight=null,lightningTimer=8,lightningFlash=0,atmosphereClock=0;
@@ -275,8 +301,53 @@ function bindCameraLook(){const canvas=renderer.domElement;canvas.style.touchAct
 const rankSteps=[{rank:'EF1',score:0,wind:100},{rank:'EF2',score:650,wind:130},{rank:'EF3',score:1800,wind:160},{rank:'EF4',score:3600,wind:200},{rank:'EF5',score:6000,wind:250}];
 function currentRankIndex(){let n=0;for(let i=1;i<rankSteps.length;i++)if(damage>=rankSteps[i].score)n=i;return n}
 function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';document.getElementById('endRunDock').classList.toggle('hidden',level!==4||!started);if(storm)storm.scale.set(funnelSize/45,1,funnelSize/45)}
+
+const damageColors={building:'#ff4b4b',tree:'#54d98a',vehicle:'#ffd34d',other:'#bd83ff'};
+function recordDestroyed(item){
+ const p=item.group.getWorldPosition(v3()),tx=Math.floor(p.x/600);
+ const region=stateForTile(tx);
+ destroyedRecords.push({x:p.x,z:p.z,kind:damageColors[item.kind]?item.kind:'other',region});
+ if(destroyedRecords.length>1600)destroyedRecords.shift();
+ const b=document.getElementById('damageMapOpen');if(b)b.textContent='DAMAGE MAP · '+destroyedRecords.length;
+}
+function drawDamageMap(){
+ const canvas=document.getElementById('damageMapCanvas'),box=canvas.getBoundingClientRect();
+ if(!box.width||!box.height)return;
+ const dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(box.width*dpr);canvas.height=Math.round(box.height*dpr);
+ const c=canvas.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);
+ const w=box.width,h=box.height;c.fillStyle='#102832';c.fillRect(0,0,w,h);
+ const pad=34,points=destroyedRecords.slice(),xs=points.map(p=>p.x),zs=points.map(p=>p.z);
+ xs.push(storm?storm.position.x:0);zs.push(storm?storm.position.z:0);
+ let minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);
+ const spanX=Math.max(260,maxX-minX),spanZ=Math.max(260,maxZ-minZ),scale=Math.min((w-pad*2)/spanX,(h-pad*2)/spanZ);
+ const cx=(minX+maxX)/2,cz=(minZ+maxZ)/2;
+ const sx=x=>w/2+(x-cx)*scale,sy=z=>h/2+(z-cz)*scale;
+ c.strokeStyle='#a6c8ce20';c.lineWidth=1;
+ for(let x=pad;x<w-pad;x+=42){c.beginPath();c.moveTo(x,pad);c.lineTo(x,h-pad);c.stroke()}
+ for(let y=pad;y<h-pad;y+=42){c.beginPath();c.moveTo(pad,y);c.lineTo(w-pad,y);c.stroke()}
+ c.strokeStyle='#9bd7df55';c.strokeRect(pad/2,pad/2,w-pad,h-pad);
+ if(points.length){
+  c.globalAlpha=.14;
+  for(const p of points){c.fillStyle=damageColors[p.kind]||damageColors.other;c.beginPath();c.arc(sx(p.x),sy(p.z),Math.max(3,Math.min(10,scale*14)),0,Math.PI*2);c.fill()}
+  c.globalAlpha=1;
+  for(const p of points){c.fillStyle=damageColors[p.kind]||damageColors.other;c.strokeStyle='#07151d';c.lineWidth=1.2;c.beginPath();c.arc(sx(p.x),sy(p.z),Math.max(2.5,Math.min(5,scale*7)),0,Math.PI*2);c.fill();c.stroke()}
+ }
+ if(storm){const x=sx(storm.position.x),y=sy(storm.position.z);c.fillStyle='#ffffff';c.strokeStyle='#ffcf70';c.lineWidth=2;c.beginPath();c.arc(x,y,6,0,Math.PI*2);c.fill();c.stroke();c.fillStyle='#fff';c.font='bold 9px Arial';c.fillText('TORNADO',Math.min(w-60,x+9),Math.max(12,y-8))}
+ const regionCounts={};for(const p of points)regionCounts[p.region]=(regionCounts[p.region]||0)+1;
+ const top=Object.entries(regionCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ document.getElementById('damageMapSummary').textContent=points.length+' destroyed objects · zoom adjusts to affected area';
+ document.getElementById('damageMapRegions').textContent='Affected regions: '+(top.length?top.map(([name,count])=>name+' ('+count+')').join(' · '):'none yet')+' · Current: '+(typeof activeStateName!=='undefined'?activeStateName:'Kansas');
+}
+function openDamageMap(){
+ const panel=document.getElementById('damageMap');damageMapWasPaused=paused;paused=true;
+ document.getElementById('modeText').textContent='MAP VIEW';panel.classList.remove('hidden');drawDamageMap();
+}
+function closeDamageMap(){
+ document.getElementById('damageMap').classList.add('hidden');paused=damageMapWasPaused;
+ document.getElementById('modeText').textContent=paused?'PAUSED':'ACTIVE';
+}
 function fracture(item){
- if(item.broken)return;item.broken=true;const g=item.group,parts=[...g.children];
+ if(item.broken)return;recordDestroyed(item);item.broken=true;const g=item.group,parts=[...g.children];
  parts.forEach(part=>{
   scene.attach(part);
   const away=part.position.clone().sub(storm.position),dist=Math.max(2,away.length()),tangent=v3(-away.z,0,away.x).normalize(),power=(wind/300)*16;
@@ -460,6 +531,9 @@ document.getElementById('spinBtn').onclick=()=>{spinRate=spinRate===1?2.2:spinRa
 document.getElementById('camBtn').onclick=()=>{followCam=!followCam;showToast(followCam?'FOLLOW CAMERA':'WIDE CAMERA')};
 document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'RESUME':'PAUSE';document.getElementById('modeText').textContent=paused?'PAUSED':'ACTIVE';showToast(paused?'SIMULATION PAUSED':'SIMULATION RESUMED')};
 document.getElementById('startBtn').onclick=()=>{document.getElementById('start').classList.add('hidden');started=true;showToast('TORNADO CONTROL ENABLED')};
+document.getElementById('damageMapOpen').onclick=openDamageMap;
+document.getElementById('damageMapClose').onclick=closeDamageMap;
+window.addEventListener('resize',()=>{if(!document.getElementById('damageMap').classList.contains('hidden'))drawDamageMap()});
 document.getElementById('endRunBtn').onclick=()=>{document.getElementById('endRunConfirm').classList.remove('hidden')};
 document.getElementById('cancelEndRun').onclick=()=>{document.getElementById('endRunConfirm').classList.add('hidden')};
 document.getElementById('confirmEndRun').onclick=()=>{if(currentRankIndex()!==4)return;paused=true;started=false;move.up=move.down=move.left=move.right=false;document.getElementById('endRunDock').classList.add('hidden');document.getElementById('runComplete').classList.remove('hidden');document.getElementById('finalScore').textContent='FINAL SCORE: '+damage.toLocaleString()+' POINTS'};
