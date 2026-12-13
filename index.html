@@ -118,6 +118,8 @@ function buildPeople(){
 function updatePeople(dt){
  for(const p of people){
   const g=p.group,phase=p.phase;
+  // Injured NPCs remain safely on the ground; this state is non-graphic and never fatal.
+  if(p.kind==='injured'){g.position.y=.2;continue}
   if(p.kind!=='airborne'){
    const dx=storm.position.x-g.position.x,dz=storm.position.z-g.position.z,d=Math.hypot(dx,dz);
    if(d<Math.max(24,funnelSize*.9)){p.kind='airborne';p.airTime=0;p.orbit=Math.atan2(dz,dx);g.rotation.z=0;g.rotation.x=0}
@@ -138,9 +140,11 @@ function updatePeople(dt){
    p.armPivots[0].rotation.x=-1.25;p.armPivots[1].rotation.x=-1.25;
    p.legPivots[0].rotation.x=.55;p.legPivots[1].rotation.x=-.55;
    if(p.airTime>5.5){
-    // Fade out and relocate away from the circulation; no impact or injury animation.
-    g.visible=false;g.position.set(p.homeX+110+(Math.random()-.5)*35,0,p.homeZ+110+(Math.random()-.5)*35);
-    g.rotation.set(0,0,0);g.visible=true;p.kind='runner';p.phase+=Math.PI;p.airTime=0;
+    // The NPC falls safely to the ground and is marked injured; NPCs never die.
+    p.kind='injured';g.position.y=.2;g.rotation.set(0,0,Math.PI/2);
+    p.armPivots[0].rotation.set(-.35,0,-.7);p.armPivots[1].rotation.set(.25,0,.7);
+    p.legPivots[0].rotation.x=.35;p.legPivots[1].rotation.x=-.25;
+    p.injured=true;
    }
   }
  }
