@@ -77,7 +77,7 @@
 (()=>{
 'use strict';
 const root=document.getElementById('game'),toastEl=document.getElementById('toast');
-let scene,camera,renderer,storm,clock,started=false,paused=false,followCam=true,suction=true,wind=100,funnelSize=45,spinRate=1,damage=0,toastTimer=0;
+let scene,camera,renderer,storm,clock,started=false,paused=false,followCam=true,suction=true,wind=100,funnelSize=18,spinRate=1,damage=0,toastTimer=0;
 const move={up:false,down:false,left:false,right:false};
 const destructibles=[],debris=[],stormTrail=[];
 const destroyedRecords=[];let damageMapWasPaused=false;
@@ -225,7 +225,7 @@ function makeTornado(){
  function funnelLayer(scale,opacity,offset,phase){
   const rings=68,segments=84,positions=[],colors=[],indices=[];
   for(let y=0;y<=rings;y++){
-   const t=y/rings,profile=(4.8+12.5*t+2.2*Math.sin(t*Math.PI))*scale;
+   const t=y/rings,level=currentRankIndex(),growth=[1,1.55,2.2,3.05,4.0][level],profile=(1.05+13.8*Math.pow(t,1.62)+1.1*Math.sin(t*Math.PI))*growth*scale;
    for(let j=0;j<=segments;j++){
     const a=j/segments*Math.PI*2,twist=t*2.35+phase;
     const turbulence=1+.105*Math.sin(a*4.2+t*18+phase)+.055*Math.sin(a*9.1-t*31)+.035*Math.sin(a*15+t*47);
@@ -245,12 +245,12 @@ function makeTornado(){
  }
  funnelLayer(1,.9,0,0);
  const outer=funnelLayer(1.12,.25,.8,1.7);outer.userData.spin=-.12;
- const inner=new THREE.Mesh(new THREE.CylinderGeometry(1.2,4.4,48,48,28,true),new THREE.MeshBasicMaterial({color:0x101820,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false}));inner.position.y=24;storm.add(inner);
+ const inner=new THREE.Mesh(new THREE.CylinderGeometry(.65,1.35,48,48,28,true),new THREE.MeshBasicMaterial({color:0x101820,transparent:true,opacity:.34,side:THREE.DoubleSide,depthWrite:false}));inner.position.y=24;storm.add(inner);
  // Ragged condensation and storm cloud around the upper circulation.
  const cloudMat=new THREE.MeshStandardMaterial({color:0x414b54,roughness:1,transparent:true,opacity:.82,depthWrite:false});
  for(let i=0;i<30;i++){
-  const a=i/30*Math.PI*2,r=12+(i%5)*2.05;
-  const cloud=new THREE.Mesh(new THREE.SphereGeometry(5.2+(i%4)*1.15,14,10),cloudMat);
+  const a=i/30*Math.PI*2,r=(4.2+(i%5)*1.05)*[1,1.25,1.6,2.0,2.45][currentRankIndex()];
+  const cloud=new THREE.Mesh(new THREE.SphereGeometry(2.7+(i%4)*.65,14,10),cloudMat);
   cloud.scale.set(1.55,.62,1.15);cloud.position.set(Math.cos(a)*r,48+Math.sin(i*2.1)*3.2,Math.sin(a)*r);cloud.userData.spin=(i%2?1:-1)*(.08+(i%4)*.025);storm.add(cloud);
  }
  // Curled turbulent bands give the funnel visible depth and rotation.
@@ -300,7 +300,7 @@ function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.
 function bindCameraLook(){const canvas=renderer.domElement;canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;cameraDragging=true;lastLookX=e.clientX;lastLookY=e.clientY;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});canvas.addEventListener('pointermove',e=>{if(!cameraDragging)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;cameraYaw-=dx*.006;cameraPitch=clamp(cameraPitch+dy*.004,-.12,.85)});const stop=()=>{cameraDragging=false};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop)}
 const rankSteps=[{rank:'EF1',score:0,wind:100},{rank:'EF2',score:650,wind:130},{rank:'EF3',score:1800,wind:160},{rank:'EF4',score:3600,wind:200},{rank:'EF5',score:6000,wind:250}];
 function currentRankIndex(){let n=0;for(let i=1;i<rankSteps.length;i++)if(damage>=rankSteps[i].score)n=i;return n}
-function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';document.getElementById('endRunDock').classList.toggle('hidden',level!==4||!started);if(storm)storm.scale.set(funnelSize/45,1,funnelSize/45)}
+function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';document.getElementById('endRunDock').classList.toggle('hidden',level!==4||!started);funnelSize=[18,27,38,51,66][level];if(storm)storm.scale.set(funnelSize/45,1,funnelSize/45)}
 
 const damageColors={building:'#ff4b4b',tree:'#54d98a',vehicle:'#ffd34d',other:'#bd83ff'};
 function recordDestroyed(item){
@@ -412,7 +412,7 @@ function affectWorld(dt){
   if(p.life<=0||o.position.y>110){scene.remove(o);o.geometry?.dispose();debris.splice(i,1)}
  }
 }
-function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.down?1:0)-(move.up?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt}
+function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.up?1:0)-(move.down?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt}
 function updateStormTrail(dt){
  const dx=storm.position.x-trailLastX,dz=storm.position.z-trailLastZ,travel=Math.hypot(dx,dz);
  trailLastX=storm.position.x;trailLastZ=storm.position.z;
