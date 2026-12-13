@@ -316,17 +316,74 @@ function makeTornado(){
 }
 function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x667986);scene.fog=new THREE.FogExp2(0x657681,.0025);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;root.appendChild(renderer.domElement);bindCameraLook();buildWorld();createAtmosphere();shapeTerrain();addCountyLandmarks();buildDowntown();buildOutskirtsTown();buildPeople();initRain();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
 function createAtmosphere(){
- const cloudMats=[new THREE.MeshStandardMaterial({color:0x394852,roughness:1,transparent:true,opacity:.76,depthWrite:false}),new THREE.MeshStandardMaterial({color:0x56636a,roughness:1,transparent:true,opacity:.48,depthWrite:false})];
- for(let i=0;i<34;i++){const group=new THREE.Group();group.position.set((Math.random()-.5)*650,72+Math.random()*52,(Math.random()-.5)*650);const scale=.75+Math.random()*1.45;for(let k=0;k<4;k++){const cloud=new THREE.Mesh(new THREE.IcosahedronGeometry((13+Math.random()*20)*scale,2),cloudMats[k%2]);cloud.position.set((Math.random()-.5)*36*scale,(Math.random()-.5)*9,(Math.random()-.5)*25*scale);cloud.scale.set(1.25,.52,.9);group.add(cloud)}group.userData.drift=.5+Math.random()*.9;scene.add(group);atmosphereClouds.push(group)}
- const mistMat=new THREE.MeshBasicMaterial({color:0xb7c4c7,transparent:true,opacity:.075,depthWrite:false});
- for(let i=0;i<28;i++){const mist=new THREE.Mesh(new THREE.SphereGeometry(1,12,8),mistMat);mist.position.set((Math.random()-.5)*520,1.4+Math.random()*5,(Math.random()-.5)*520);mist.scale.set(18+Math.random()*28,1.4+Math.random()*2,7+Math.random()*14);mist.userData.phase=Math.random()*Math.PI*2;scene.add(mist);groundMists.push(mist)}
- lightningLight=new THREE.PointLight(0xc8e5ff,0,520,1.7);lightningLight.position.set(0,115,-90);scene.add(lightningLight);
+ // Layered supercell sky: high anvil deck, broad mid-level cloud field and low turbulent shelf.
+ const cloudMats=[
+  new THREE.MeshStandardMaterial({color:0x28343e,roughness:1,transparent:true,opacity:.82,depthWrite:false}),
+  new THREE.MeshStandardMaterial({color:0x46535d,roughness:1,transparent:true,opacity:.68,depthWrite:false}),
+  new THREE.MeshStandardMaterial({color:0x68747a,roughness:1,transparent:true,opacity:.42,depthWrite:false}),
+  new THREE.MeshStandardMaterial({color:0x202b35,roughness:1,transparent:true,opacity:.7,depthWrite:false})
+ ];
+ const addCloudBank=(count,minY,maxY,spread,sizeMin,sizeMax,layer)=>{
+  for(let i=0;i<count;i++){
+   const group=new THREE.Group(),scale=.8+Math.random()*1.6;
+   group.position.set((Math.random()-.5)*spread,minY+Math.random()*(maxY-minY),(Math.random()-.5)*spread);
+   const lobes=4+Math.floor(Math.random()*3);
+   for(let k=0;k<lobes;k++){
+    const radius=(sizeMin+Math.random()*(sizeMax-sizeMin))*scale;
+    const cloud=new THREE.Mesh(new THREE.IcosahedronGeometry(radius,1),cloudMats[(k+layer+i)%cloudMats.length]);
+    cloud.position.set((Math.random()-.5)*radius*1.55,(Math.random()-.5)*radius*.28,(Math.random()-.5)*radius*.95);
+    cloud.scale.set(1.45,.42+Math.random()*.22,1.05);group.add(cloud);
+   }
+   group.userData.drift=(.22+Math.random()*.55)*(layer===2?1.5:1);
+   group.userData.turn=(Math.random()-.5)*.025;group.userData.phase=Math.random()*6.28;
+   scene.add(group);atmosphereClouds.push(group);
+  }
+ };
+ addCloudBank(30,118,158,1450,22,42,0);
+ addCloudBank(42,68,105,1250,17,34,1);
+ addCloudBank(22,43,67,760,19,38,2);
+ // Low ragged scud fragments add depth beneath the main cloud base.
+ addCloudBank(16,17,34,620,8,18,3);
+ const mistMat=new THREE.MeshBasicMaterial({color:0xaab9c1,transparent:true,opacity:.055,depthWrite:false});
+ for(let i=0;i<34;i++){
+  const mist=new THREE.Mesh(new THREE.SphereGeometry(1,10,7),mistMat);
+  mist.position.set((Math.random()-.5)*900,1.2+Math.random()*6,(Math.random()-.5)*900);
+  mist.scale.set(22+Math.random()*38,1.1+Math.random()*2,8+Math.random()*18);
+  mist.userData.phase=Math.random()*Math.PI*2;scene.add(mist);groundMists.push(mist);
+ }
+ lightningLight=new THREE.PointLight(0xc8e5ff,0,720,1.7);lightningLight.position.set(0,125,-90);scene.add(lightningLight);
 }
 function updateAtmosphere(dt){
- atmosphereClock+=dt;const level=currentRankIndex(),stormDark=[0,.035,.07,.11,.15][level];if(scene.fog)scene.fog.density=.00105+stormDark*.004;for(const cloud of atmosphereClouds){cloud.position.x+=dt*cloud.userData.drift;if(cloud.position.x>360)cloud.position.x=-360;cloud.position.x+=(storm.position.x-cloud.position.x)*dt*.0018;cloud.position.z+=(storm.position.z-cloud.position.z)*dt*.0018;}
- for(const mist of groundMists){mist.position.x+=Math.sin(atmosphereClock*.12+mist.userData.phase)*dt*.65;mist.material.opacity=.055+.025*Math.sin(atmosphereClock*.35+mist.userData.phase)}
- lightningTimer-=dt;if(lightningTimer<=0&&lightningFlash<=0){lightningFlash=.16+Math.random()*.18;lightningTimer=11+Math.random()*17;lightningLight.position.set(storm.position.x+(Math.random()-.5)*210,90+Math.random()*55,storm.position.z-80-Math.random()*160)}
- if(lightningFlash>0){lightningFlash-=dt;const pulse=Math.max(0,Math.sin((lightningFlash/.22)*Math.PI));lightningLight.intensity=(30+currentRankIndex()*9)*pulse;if(lightningFlash<=0)lightningLight.intensity=0}
+ atmosphereClock+=dt;
+ const level=currentRankIndex(),dark=[0,.1,.2,.31,.42][level],sky=scene.background;
+ const skyColors=[0x687d8a,0x536675,0x3d4c5a,0x303d49,0x222e3a];
+ if(sky&&sky.isColor)sky.lerp(new THREE.Color(skyColors[level]),Math.min(1,dt*.22));
+ if(scene.fog){scene.fog.color.set(skyColors[level]);scene.fog.density=.00072+dark*.00145;}
+ const hemi=scene.userData.skyLight,sun=scene.userData.sunLight;
+ if(hemi){hemi.intensity=1.02-level*.105;hemi.color.set(level>=3?0x788b9b:0x9aabba);}
+ if(sun){sun.intensity=1.18-level*.19;sun.color.set(level>=2?0xaabac8:0xc4d0d8);}
+ for(const cloud of atmosphereClouds){
+  cloud.position.x+=dt*cloud.userData.drift;
+  cloud.rotation.y+=dt*(cloud.userData.turn||.006);
+  cloud.position.x+=(storm.position.x-cloud.position.x)*dt*.00055;
+  cloud.position.z+=(storm.position.z-cloud.position.z)*dt*.00055;
+ }
+ for(const mist of groundMists){
+  mist.position.x+=Math.sin(atmosphereClock*.12+mist.userData.phase)*dt*.65;
+  mist.material.opacity=.035+.028*Math.sin(atmosphereClock*.35+mist.userData.phase);
+ }
+ if(lightningLight){
+  lightningTimer-=dt;
+  if(lightningTimer<=0&&lightningFlash<=0){
+   lightningFlash=.16+Math.random()*.18;lightningTimer=12+Math.random()*19;
+   lightningLight.position.set(storm.position.x+(Math.random()-.5)*260,105+Math.random()*65,storm.position.z-90-Math.random()*190);
+  }
+  if(lightningFlash>0){
+   lightningFlash-=dt;const pulse=Math.max(0,Math.sin((lightningFlash/.22)*Math.PI));
+   lightningLight.intensity=(22+level*7)*pulse;
+   if(lightningFlash<=0)lightningLight.intensity=0;
+  }
+ }
 }
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function bindCameraLook(){const canvas=renderer.domElement;canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;cameraDragging=true;lastLookX=e.clientX;lastLookY=e.clientY;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});canvas.addEventListener('pointermove',e=>{if(!cameraDragging)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;cameraYaw-=dx*.006;cameraPitch=clamp(cameraPitch+dy*.004,-.12,.85)});const stop=()=>{cameraDragging=false};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop)}
@@ -613,10 +670,10 @@ function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene
 function makeCar(x,z,color){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.82,2.2,5,12),mat(color,.35,.15));body.rotation.x=Math.PI/2;body.scale.set(1,.62,1);body.position.y=.85;g.add(body);const cabin=new THREE.Mesh(new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-.72,-.36),new THREE.Vector2(.72,-.36),new THREE.Vector2(.72,.36),new THREE.Vector2(-.72,.36)]),{depth:1.9,bevelEnabled:true,bevelSegments:3,bevelSize:.12,bevelThickness:.1,curveSegments:8}),new THREE.MeshPhysicalMaterial({color:0x293f4b,roughness:.2,metalness:.12,transparent:true,opacity:.9}));cabin.position.set(0,1.48,-.12);g.add(cabin);for(const a of [-1,1])for(const b of [-1,1]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.37,.37,.23,16),mat(0x15191c));w.rotation.z=Math.PI/2;w.position.set(a*.9,.42,b*1.35);g.add(w)}addDestructible(g,'vehicle',90);return g}
 function makeRoad(x,z,w,d){const r=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(0x343a3d));r.rotation.x=-Math.PI/2;r.position.set(x,.05,z);r.receiveShadow=true;scene.add(r);const m=mat(0xe2dcc5);if(w>d){for(let a=-Math.floor(w/14);a<=Math.floor(w/14);a++)box(scene,x+a*14,.07,z,3,.018,.16,m)}else{for(let a=-Math.floor(d/14);a<=Math.floor(d/14);a++)box(scene,x,.07,z+a*14,.16,.018,3,m)}}
 let trafficCars=[],lightningClock=5,boltFade=0;
-function buildWorld(){const hemi=new THREE.HemisphereLight(0x8999aa,0x343b3c,.95);scene.add(hemi);const sun=new THREE.DirectionalLight(0xc4d0d8,1.15);sun.position.set(-170,240,120);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800,80,80),mat(0x737d60));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);for(let i=0;i<140;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(5+Math.random()*16,12),mat(i%2?0x687657:0x7c8569));p.rotation.x=-Math.PI/2;p.position.set((Math.random()-.5)*1650,.012,(Math.random()-.5)*1650);scene.add(p)}makeRoad(0,-260,900,15);makeRoad(0,260,900,15);makeRoad(-430,0,15,540);makeRoad(430,0,15,540);makeRoad(0,0,15,520);makeRoad(-170,40,340,8);makeRoad(190,-65,390,8);makeRoad(180,180,360,8);makeRoad(-270,-170,300,8);makeRoad(0,-430,15,300);makeRoad(0,430,15,300);for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++)if(Math.random()>.2)makeHouse(col*38+(row%2)*10,row*42,.78+Math.random()*.32);for(let row=-3;row<=3;row++)for(let col=-2;col<=2;col++)if(Math.random()>.3)makeHouse(260+col*38,row*42+40,.8+Math.random()*.3);for(let i=0;i<300;i++){const a=Math.random()*Math.PI*2,r=170+Math.random()*680;makeTree(Math.cos(a)*r,Math.sin(a)*r,.65+Math.random()*.8)}trafficCars=[];spawnRoadTraffic('x',-260,-420,420,5);spawnRoadTraffic('x',0,-420,420,5);spawnRoadTraffic('x',260,-420,420,5);spawnRoadTraffic('z',-430,-245,245,4);spawnRoadTraffic('z',0,-245,245,4);spawnRoadTraffic('z',430,-245,245,4);for(let i=0;i<70;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),mat(0x77836f)),s=35+Math.random()*85;h.scale.set(s,s*.4,s*1.2);h.position.set((Math.random()-.5)*1550,-s*.3,(Math.random()-.5)*1550);scene.add(h)}scene.userData.flash=new THREE.PointLight(0xd9edff,0,1100);scene.userData.flash.position.set(0,130,0);scene.add(scene.userData.flash)}
+function buildWorld(){const hemi=new THREE.HemisphereLight(0x9aabba,0x343b3c,1.02);scene.add(hemi);scene.userData.skyLight=hemi;const sun=new THREE.DirectionalLight(0xc4d0d8,1.18);sun.position.set(-170,240,120);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);scene.userData.sunLight=sun;const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800,80,80),mat(0x737d60));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);for(let i=0;i<140;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(5+Math.random()*16,12),mat(i%2?0x687657:0x7c8569));p.rotation.x=-Math.PI/2;p.position.set((Math.random()-.5)*1650,.012,(Math.random()-.5)*1650);scene.add(p)}makeRoad(0,-260,900,15);makeRoad(0,260,900,15);makeRoad(-430,0,15,540);makeRoad(430,0,15,540);makeRoad(0,0,15,520);makeRoad(-170,40,340,8);makeRoad(190,-65,390,8);makeRoad(180,180,360,8);makeRoad(-270,-170,300,8);makeRoad(0,-430,15,300);makeRoad(0,430,15,300);for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++)if(Math.random()>.2)makeHouse(col*38+(row%2)*10,row*42,.78+Math.random()*.32);for(let row=-3;row<=3;row++)for(let col=-2;col<=2;col++)if(Math.random()>.3)makeHouse(260+col*38,row*42+40,.8+Math.random()*.3);for(let i=0;i<300;i++){const a=Math.random()*Math.PI*2,r=170+Math.random()*680;makeTree(Math.cos(a)*r,Math.sin(a)*r,.65+Math.random()*.8)}trafficCars=[];spawnRoadTraffic('x',-260,-420,420,5);spawnRoadTraffic('x',0,-420,420,5);spawnRoadTraffic('x',260,-420,420,5);spawnRoadTraffic('z',-430,-245,245,4);spawnRoadTraffic('z',0,-245,245,4);spawnRoadTraffic('z',430,-245,245,4);for(let i=0;i<70;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),mat(0x77836f)),s=35+Math.random()*85;h.scale.set(s,s*.4,s*1.2);h.position.set((Math.random()-.5)*1550,-s*.3,(Math.random()-.5)*1550);scene.add(h)}scene.userData.flash=new THREE.PointLight(0xd9edff,0,1100);scene.userData.flash.position.set(0,130,0);scene.add(scene.userData.flash)}
 function spawnRoadTraffic(axis,fixed,start,end,count){for(let i=0;i<count;i++){const dir=i%2===0?1:-1,lane=dir>0?-3.35:3.35,along=start+(end-start)*(i+.5)/count,color=[0x9ca9ad,0x8c483d,0x344c70,0x6b755c,0xb7b8b0][(trafficCars.length+i)%5],car=makeCar(axis==='x'?along:fixed+(axis==='z'?lane:0),axis==='x'?fixed+lane:along,color);car.rotation.y=axis==='x'?(dir>0?Math.PI/2:-Math.PI/2):(dir>0?0:Math.PI);trafficCars.push({group:car,axis,dir,speed:9+Math.random()*7,fixed:fixed+lane,min:start,max:end});}}
 function updateWeatherAndTraffic(dt){for(const t of trafficCars){const p=t.group.position;if(t.axis==='x'){p.x+=t.dir*t.speed*dt;if(p.x>t.max)p.x=t.min;if(p.x<t.min)p.x=t.max;p.z=t.fixed}else{p.z+=t.dir*t.speed*dt;if(p.z>t.max)p.z=t.min;if(p.z<t.min)p.z=t.max;p.x=t.fixed}if(Math.hypot(p.x-storm.position.x,p.z-storm.position.z)<funnelSize*.7&&wind>100){const item=destructibles.find(q=>q.group===t.group&&!q.broken);if(item)fracture(item)}}lightningClock-=dt;if(lightningClock<=0){lightningClock=4+Math.random()*9;boltFade=.2;const light=scene.userData.flash;light.position.set(storm.position.x+(Math.random()-.5)*250,125,storm.position.z-120-Math.random()*160);light.intensity=22;const pts=[light.position.clone()];let p=light.position.clone();for(let i=0;i<8;i++){p=p.clone().add(v3((Math.random()-.5)*22,-12,(Math.random()-.5)*18));pts.push(p)}const geo=new THREE.BufferGeometry().setFromPoints(pts),bolt=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xe7f5ff}));scene.add(bolt);setTimeout(()=>{scene.remove(bolt);geo.dispose()},190)}if(boltFade>0){boltFade-=dt;scene.userData.flash.intensity=Math.max(0,scene.userData.flash.intensity-dt*120)}}
-function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x39434d);scene.fog=new THREE.FogExp2(0x59636b,.00105);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1900);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);bindCameraLook();buildWorld();createStateHud();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
+function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x39434d);scene.fog=new THREE.FogExp2(0x59636b,.00105);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1900);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);bindCameraLook();buildWorld();createAtmosphere();initRain();createStateHud();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
 
 
 /* COUNTY DETAIL + ATMOSPHERIC PASS */
