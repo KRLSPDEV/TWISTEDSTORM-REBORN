@@ -17,26 +17,25 @@
 </head>
 <body>
 <div id="game"></div><div id="vignette"></div>
-<div class="top"><div class="brand glass"><b>TWISTEDSTORM</b><small>REBORN • TORNADO CONTROL</small></div><div class="stats"><div class="stat glass"><span>CLASS</span><strong id="rank">EF3</strong></div><div class="stat glass"><span>DAMAGE</span><strong id="damage">0</strong></div><div class="stat glass"><span>WIND MPH</span><strong id="windRead">180</strong></div></div></div>
-<div class="mission glass"><b>YOU ARE THE STORM</b><br>Move the tornado across the county. Raise your wind and pull objects into the vortex to cause destruction.</div>
+<div class="top"><div class="brand glass"><b>TWISTEDSTORM</b><small>REBORN • TORNADO CONTROL</small></div><div class="stats"><div class="stat glass"><span>CLASS</span><strong id="rank">EF3</strong></div><div class="stat glass"><span>SCORE</span><strong id="damage">0</strong></div><div class="stat glass"><span>WIND MPH</span><strong id="windRead">100</strong></div></div></div>
+<div class="mission glass"><b>YOU ARE THE STORM</b><br>Start at EF1. Destroy buildings to earn points and unlock stronger EF ratings. Your wind power increases only when you rank up.</div>
 <div class="radarWrap"><div class="radar"><i class="r1"></i><i class="r2"></i><i class="center"></i><i class="dot" id="radarDot"></i></div><div class="radarLabel">STORM POSITION</div></div>
 <div id="bottom">
   <div class="movePanel"><div class="dpad"><span></span><button class="padbtn" data-move="up">▲</button><span></span><button class="padbtn" data-move="left">◀</button><button class="padbtn" data-move="down">▼</button><button class="padbtn" data-move="right">▶</button></div><div class="moveCaption">MOVE TORNADO</div></div>
   <div class="controlPanel glass"><div class="panelHead"><span>STORM CONTROLS</span><span id="modeText">ACTIVE</span></div>
-    <div class="sliderRow"><div class="sliderLabel"><span>WIND POWER</span><b id="windLabel">180 MPH · EF3</b></div><input id="windSlider" type="range" min="65" max="300" step="1" value="180"></div>
-    <div class="sliderRow"><div class="sliderLabel"><span>FUNNEL SIZE</span><b id="sizeLabel">45 m</b></div><input id="sizeSlider" type="range" min="22" max="90" step="1" value="45"></div>
+    <div class="sliderRow"><div class="sliderLabel"><span>PROGRESSION</span><b id="progressLabel">0 / 300 PTS · NEXT: EF2</b></div><div style="height:7px;border-radius:8px;background:#263944;overflow:hidden"><div id="progressFill" style="height:100%;width:0%;background:#8ce8ff;border-radius:8px"></div></div></div>
     <div class="actionRow"><button id="vacuumBtn" class="action primary">SUCTION: ON</button><button id="spinBtn" class="action">SPIN: NORMAL</button></div>
     <div class="actionRow"><button id="camBtn" class="action">CAMERA</button><button id="pauseBtn" class="action warning">PAUSE</button></div>
   </div>
 </div>
 <div id="toast" class="toast"></div>
-<div id="start"><div id="startCard"><h1>TWISTEDSTORM<br>REBORN</h1><div class="sub">BECOME THE TORNADO</div><p>You control the storm itself. Move anywhere across the county, adjust wind power and funnel size, and switch suction on to pull nearby objects into your vortex.</p><button id="startBtn">UNLEASH THE TORNADO</button><p class="tiny">Touch controls • Keyboard support • Destructible world prototype</p></div></div>
+<div id="start"><div id="startCard"><h1>TWISTEDSTORM<br>REBORN</h1><div class="sub">BECOME THE TORNADO</div><p>Start as an EF1 tornado. Destroy buildings to earn points, then automatically unlock EF2, EF3, EF4 and EF5. Wind power is locked to your current rank.</p><button id="startBtn">UNLEASH THE TORNADO</button><p class="tiny">Touch controls • Keyboard support • Destructible world prototype</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 (()=>{
 'use strict';
 const root=document.getElementById('game'),toastEl=document.getElementById('toast');
-let scene,camera,renderer,storm,clock,started=false,paused=false,followCam=true,suction=true,wind=180,funnelSize=45,spinRate=1,damage=0,toastTimer=0;
+let scene,camera,renderer,storm,clock,started=false,paused=false,followCam=true,suction=true,wind=100,funnelSize=45,spinRate=1,damage=0,toastTimer=0;
 const move={up:false,down:false,left:false,right:false};
 const destructibles=[],debris=[];
 const v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -64,7 +63,7 @@ function makeHouse(x,z,scale=1){
  const roofA=box(g,-1.55,3.25,0,3.55,.28,6.6,roof),roofB=box(g,1.55,3.25,0,3.55,.28,6.6,roof);roofA.rotation.z=-.18;roofB.rotation.z=.18;
  box(g,0,.95,3.13,1,.15,.08,trim);box(g,-1.25,1.9,3.14,1.05,1,.05,glass);box(g,1.25,1.9,3.14,1.05,1,.05,glass);
  box(g,0,.16,3.8,4.7,.28,1.7,mat(0x8b8980));
- addDestructible(g,'building',140);
+ addDestructible(g,'building',90);
 }
 function makeTree(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,2*s,0,.55*s,4*s,.55*s,mat(0x63492f));const crown=new THREE.Mesh(new THREE.ConeGeometry(2.15*s,6*s,7),mat(0x456346));crown.position.y=6*s;crown.castShadow=true;g.add(crown);addDestructible(g,'tree',65)}
 function makePole(x,z){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,4,0,.22,8,.22,mat(0x665b49));box(g,0,7.7,0,3,.16,.16,mat(0x665b49));addDestructible(g,'pole',110)}
@@ -96,23 +95,24 @@ function makeTornado(){
 }
 function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb4);scene.fog=new THREE.Fog(0x9eafb4,145,390);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);buildWorld();shapeTerrain();addCountyLandmarks();buildDowntown();buildOutskirtsTown();initRain();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
-function rankFor(w){return w>=201?'EF5':w>=166?'EF4':w>=136?'EF3':w>=111?'EF2':w>=86?'EF1':'EF0'}
-function updateStats(){const rank=rankFor(wind);document.getElementById('rank').textContent=rank;document.getElementById('windRead').textContent=Math.round(wind);document.getElementById('damage').textContent=damage;document.getElementById('windLabel').textContent=Math.round(wind)+' MPH · '+rank;document.getElementById('sizeLabel').textContent=funnelSize+' m';storm.scale.set(funnelSize/45,1,funnelSize/45)}
-function fracture(item){if(item.broken)return;item.broken=true;const g=item.group;const parts=[...g.children];parts.forEach(part=>{scene.attach(part);const away=part.position.clone().sub(storm.position);const dist=Math.max(2,away.length());const tangent=v3(-away.z,0,away.x).normalize();const power=(wind/300)*16;part.userData.debris={velocity:v3((Math.random()-.5)*power+tangent.x*power*.6,2+Math.random()*power*.55,(Math.random()-.5)*power+tangent.z*power*.6),life:12+Math.random()*10,spin:v3(Math.random()*5,Math.random()*7,Math.random()*5)};debris.push(part)});scene.remove(g);damage+=item.kind==='building'?100:item.kind==='vehicle'?45:item.kind==='tree'?12:20;document.getElementById('damage').textContent=damage;if(debris.length>145){const old=debris.splice(0,debris.length-145);old.forEach(o=>{scene.remove(o);o.geometry?.dispose()})}}
-function affectWorld(dt){const baseRadius=funnelSize*.5;for(const item of destructibles){if(item.broken)continue;const pos=item.group.getWorldPosition(v3());const d=Math.hypot(pos.x-storm.position.x,pos.z-storm.position.z);const threshold=item.threshold;const reach=baseRadius*(wind>=200?1.55:wind>=136?1.25:1);if(d<reach&&wind>=threshold)fracture(item)}
+const rankSteps=[{rank:'EF1',score:0,wind:100},{rank:'EF2',score:300,wind:130},{rank:'EF3',score:800,wind:160},{rank:'EF4',score:1500,wind:200},{rank:'EF5',score:2500,wind:250}];
+function currentRankIndex(){let n=0;for(let i=1;i<rankSteps.length;i++)if(damage>=rankSteps[i].score)n=i;return n}
+function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';if(storm)storm.scale.set(funnelSize/45,1,funnelSize/45)}
+function fracture(item){if(item.broken)return;item.broken=true;const g=item.group;const parts=[...g.children];parts.forEach(part=>{scene.attach(part);const away=part.position.clone().sub(storm.position);const dist=Math.max(2,away.length());const tangent=v3(-away.z,0,away.x).normalize();const power=(wind/300)*16;part.userData.debris={velocity:v3((Math.random()-.5)*power+tangent.x*power*.6,2+Math.random()*power*.55,(Math.random()-.5)*power+tangent.z*power*.6),life:12+Math.random()*10,spin:v3(Math.random()*5,Math.random()*7,Math.random()*5)};debris.push(part)});scene.remove(g);const earned=item.kind==='building'?100:item.kind==='vehicle'?25:item.kind==='tree'?5:10;damage+=earned;const oldRank=currentRankIndex();updateStats();const newRank=currentRankIndex();if(newRank>oldRank)showToast('RANK UP! '+rankSteps[newRank].rank+' UNLOCKED · '+rankSteps[newRank].wind+' MPH');if(debris.length>145){const old=debris.splice(0,debris.length-145);old.forEach(o=>{scene.remove(o);o.geometry?.dispose()})}}
+function affectWorld(dt){const baseRadius=funnelSize*.5;for(const item of destructibles){if(item.broken)continue;const pos=item.group.getWorldPosition(v3());const d=Math.hypot(pos.x-storm.position.x,pos.z-storm.position.z);const threshold=item.threshold;const reach=baseRadius*(wind>=200?1.55:wind>=136?1.25:1);if(d<reach&&wind>=Math.min(threshold,item.kind==='building'?90:threshold))fracture(item)}
  for(let i=debris.length-1;i>=0;i--){const o=debris[i],p=o.userData.debris;if(!p)continue;const rel=o.position.clone().sub(storm.position);const dist=Math.max(1,Math.hypot(rel.x,rel.z));const radius=baseRadius*(suction?2.1:1.25);if(suction&&dist<radius*1.5){const tangent=v3(-rel.z,0,rel.x).normalize();const pull=(1-dist/(radius*1.5));p.velocity.x+=(-rel.x/dist)*pull*dt*13+tangent.x*dt*(wind/60);p.velocity.z+=(-rel.z/dist)*pull*dt*13+tangent.z*dt*(wind/60);p.velocity.y+=dt*(1.5+pull*3)}else p.velocity.y-=dt*9.8;o.position.addScaledVector(p.velocity,dt);o.rotation.x+=p.spin.x*dt;o.rotation.y+=p.spin.y*dt;o.rotation.z+=p.spin.z*dt;p.velocity.multiplyScalar(.992);p.life-=dt;if(o.position.y<.08){o.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.22;p.velocity.x*=.8;p.velocity.z*=.8}if(p.life<=0||o.position.y>95){scene.remove(o);debris.splice(i,1)}}}
 function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.down?1:0)-(move.up?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt;storm.position.x=clamp(storm.position.x,-820,820);storm.position.z=clamp(storm.position.z,-820,820)}
 function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){moveStorm(dt);updateWeatherAndTraffic(dt);storm.rotation.y+=dt*(.7+spinRate*wind/130);storm.children.forEach(o=>{if(o.userData.spin)o.rotation.y+=dt*o.userData.spin*spinRate});affectWorld(dt)}
  const desired=camera.position.clone();if(followCam){const offset=v3(0,Math.max(32,funnelSize*.72),Math.max(78,funnelSize*1.55));desired.copy(storm.position).add(offset);camera.position.lerp(desired,.055);camera.lookAt(storm.position.x,15,storm.position.z)}else{camera.position.lerp(v3(storm.position.x+88,85,storm.position.z+90),.025);camera.lookAt(storm.position.x,0,storm.position.z)}
  const dot=document.getElementById('radarDot');dot.style.transform='translate('+clamp(storm.position.x/820*31,-31,31)+'px,'+clamp(storm.position.z/820*31,-31,31)+'px)';renderer.render(scene,camera)}
 function bindMove(){document.querySelectorAll('[data-move]').forEach(btn=>{const key=btn.dataset.move;const on=e=>{e.preventDefault();move[key]=true;btn.classList.add('down');try{btn.setPointerCapture(e.pointerId)}catch(_){}};const off=()=>{move[key]=false;btn.classList.remove('down')};btn.addEventListener('pointerdown',on);['pointerup','pointercancel','lostpointercapture'].forEach(ev=>btn.addEventListener(ev,off))})}
-const windSlider=document.getElementById('windSlider'),sizeSlider=document.getElementById('sizeSlider');windSlider.addEventListener('input',()=>{wind=+windSlider.value;updateStats()});sizeSlider.addEventListener('input',()=>{funnelSize=+sizeSlider.value;updateStats()});
+
 document.getElementById('vacuumBtn').onclick=()=>{suction=!suction;const b=document.getElementById('vacuumBtn');b.textContent='SUCTION: '+(suction?'ON':'OFF');b.classList.toggle('active',suction);showToast(suction?'VORTEX SUCTION ENABLED':'SUCTION DISABLED')};
 document.getElementById('spinBtn').onclick=()=>{spinRate=spinRate===1?2.2:spinRate===2.2?.55:1;document.getElementById('spinBtn').textContent='SPIN: '+(spinRate===1?'NORMAL':spinRate===2.2?'FAST':'SLOW')};
 document.getElementById('camBtn').onclick=()=>{followCam=!followCam;showToast(followCam?'FOLLOW CAMERA':'WIDE CAMERA')};
 document.getElementById('pauseBtn').onclick=()=>{paused=!paused;document.getElementById('pauseBtn').textContent=paused?'RESUME':'PAUSE';document.getElementById('modeText').textContent=paused?'PAUSED':'ACTIVE';showToast(paused?'SIMULATION PAUSED':'SIMULATION RESUMED')};
 document.getElementById('startBtn').onclick=()=>{document.getElementById('start').classList.add('hidden');started=true;showToast('TORNADO CONTROL ENABLED')};
-document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')move.up=true;if(k==='s'||k==='arrowdown')move.down=true;if(k==='a'||k==='arrowleft')move.left=true;if(k==='d'||k==='arrowright')move.right=true;if(k===' '){suction=!suction;document.getElementById('vacuumBtn').textContent='SUCTION: '+(suction?'ON':'OFF');e.preventDefault()}if(k==='+'||k==='='){windSlider.value=Math.min(300,+windSlider.value+10);wind=+windSlider.value;updateStats()}if(k==='-'||k==='_'){windSlider.value=Math.max(65,+windSlider.value-10);wind=+windSlider.value;updateStats()}if(k==='c')document.getElementById('camBtn').click();if(k==='p')document.getElementById('pauseBtn').click()});
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')move.up=true;if(k==='s'||k==='arrowdown')move.down=true;if(k==='a'||k==='arrowleft')move.left=true;if(k==='d'||k==='arrowright')move.right=true;if(k===' '){suction=!suction;document.getElementById('vacuumBtn').textContent='SUCTION: '+(suction?'ON':'OFF');e.preventDefault()}if(k==='c')document.getElementById('camBtn').click();if(k==='p')document.getElementById('pauseBtn').click()});
 document.addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(k==='w'||k==='arrowup')move.up=false;if(k==='s'||k==='arrowdown')move.down=false;if(k==='a'||k==='arrowleft')move.left=false;if(k==='d'||k==='arrowright')move.right=false});document.addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(move).forEach(k=>move[k]=false)});
 
 /* WORLD EXPANSION */
@@ -153,12 +153,12 @@ function addCountyLandmarks(){
  const base=box(station,0,2,0,24,4,17,mat(0xb9b5a8));
  const roof=box(station,0,4.35,0,27,.65,20,mat(0x8b3f35));roof.castShadow=true;
  for(let i=0;i<3;i++){const pump=new THREE.Group();pump.position.set(-7+i*7,.0,13);station.add(pump);box(pump,0,1.15,0,1.25,2.3,1.05,mat(0xe5e2d8));box(pump,0,2.25,0,.8,.18,.75,mat(0x263b42));}
- addDestructible(station,'building',145);
+ addDestructible(station,'building',90);
  // Grain silos and a red barn
  const farm=new THREE.Group();farm.position.set(315,0,-280);scene.add(farm);
  for(let i=0;i<3;i++){const silo=new THREE.Mesh(new THREE.CylinderGeometry(5,5,18,20),mat(0x9ba5a6,.55,.25));silo.position.set(i*13,9,0);silo.castShadow=true;farm.add(silo);const cap=new THREE.Mesh(new THREE.ConeGeometry(5.4,3,20),mat(0x59666a));cap.position.set(i*13,19.5,0);farm.add(cap);}
  const barn=box(farm,17,4,22,25,8,19,mat(0x873f35));const barnRoof=box(farm,17,9,22,28,1,22,mat(0x45494a));barnRoof.rotation.z=.08;
- addDestructible(farm,'building',150);
+ addDestructible(farm,'building',90);
  // Water tower
  const tower=new THREE.Group();tower.position.set(360,0,250);scene.add(tower);
  const legs=mat(0x555e61);for(let i=0;i<4;i++){const a=i*Math.PI/2,x=Math.cos(a)*5,z=Math.sin(a)*5;const leg=box(tower,x,8,z,.42,16,.42,legs);leg.rotation.z=-x*.025;box(tower,x*.5,3,z*.5,.22,9,.22,legs)}
@@ -226,7 +226,7 @@ function makeCityBuilding(x,z,w,d,floors,style=0){
  const canopy=roundedSolid(Math.min(w*.72,7),.22,2.1,trim,.1);canopy.position.set(0,2.65,d/2+.9);g.add(canopy);
  // Corner pilasters and street-level sign panel.
  for(const side of [-1,1]){const pillar=roundedSolid(.32,3.1,.42,trim,.1);pillar.position.set(side*(w/2-.32),1.55,d/2+.12);g.add(pillar)}
- addDestructible(g,'building',floors>=10?205:floors>=6?165:125);
+ addDestructible(g,'building',floors>=10?175:floors>=6?120:85);
  return g;
 }
 
