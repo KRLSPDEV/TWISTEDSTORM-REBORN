@@ -108,10 +108,10 @@ function makeHouse(x,z,scale=1){
  box(g,-3,.8,0,.2,1.6,5.8,wall);box(g,3,.8,0,.2,1.6,5.8,wall);
  const roofShape=new THREE.Shape();roofShape.moveTo(-3.25,0);roofShape.lineTo(0,1.85);roofShape.lineTo(3.25,0);roofShape.closePath();
  const roofGeo=new THREE.ExtrudeGeometry(roofShape,{depth:6.65,bevelEnabled:true,bevelSegments:2,bevelSize:.09,bevelThickness:.08,curveSegments:5});
- roofGeo.translate(0,2.55,-3.325);const roofMesh=new THREE.Mesh(roofGeo,roof);roofMesh.castShadow=true;roofMesh.receiveShadow=true;g.add(roofMesh);
- const ridge=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,6.8,8),trim);ridge.rotation.x=Math.PI/2;ridge.position.set(0,4.42,0);g.add(ridge);
+ roofGeo.translate(0,1.55,-3.325);const roofMesh=new THREE.Mesh(roofGeo,roof);roofMesh.castShadow=true;roofMesh.receiveShadow=true;g.add(roofMesh);
+ const ridge=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,6.8,8),trim);ridge.rotation.x=Math.PI/2;ridge.position.set(0,3.42,0);g.add(ridge);
  for(const side of [-1,1]){
-  const eave=box(g,side*3.08,2.62,0,.16,.18,6.72,trim);
+  const eave=box(g,side*3.08,1.62,0,.16,.18,6.72,trim);
   for(let k=0;k<5;k++){const shingle=box(g,side*(2.45-k*.48),3.02+k*.27,0,.035,.035,6.25,mat(0x62605b,.92));shingle.rotation.z=side*.0}
  }
  box(g,0,.95,3.13,1,.15,.08,trim);box(g,-1.25,1.9,3.14,1.05,1,.05,glass);box(g,1.25,1.9,3.14,1.05,1,.05,glass);
@@ -757,7 +757,7 @@ function makeCityBuilding(x,z,w,d,floors,style=0){
  // Deep facade articulation: vertical pilasters, recessed-looking spandrels and corner accents.
  const facadeMat=mat(style%3===0?0x59666a:0x424c51,.58,.25);
  const accentMat=mat([0x9dacae,0xc0b6a4,0x6e828b,0xb5a48f][style%4],.72,.18);
- const pierCount=Math.max(3,Math.floor(w/6));
+ const pierCount=Math.max(2,Math.floor(w/12));
  for(let n=0;n<=pierCount;n++){
   const px=-w/2+n*w/pierCount;
   for(const side of [-1,1]){
@@ -765,7 +765,7 @@ function makeCityBuilding(x,z,w,d,floors,style=0){
    pier.position.set(px,floors*height/2,side*(d/2+.12));g.add(pier);
   }
  }
- const sidePierCount=Math.max(3,Math.floor(d/6));
+ const sidePierCount=Math.max(2,Math.floor(d/12));
  for(let n=0;n<=sidePierCount;n++){
   const pz=-d/2+n*d/sidePierCount;
   for(const side of [-1,1]){
