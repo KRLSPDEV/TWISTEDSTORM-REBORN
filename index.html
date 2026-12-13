@@ -41,7 +41,8 @@
 const root=document.getElementById('game'),toastEl=document.getElementById('toast');
 let scene,camera,renderer,storm,clock,started=false,paused=false,followCam=true,suction=true,wind=100,funnelSize=45,spinRate=1,damage=0,toastTimer=0;
 const move={up:false,down:false,left:false,right:false};
-const destructibles=[],debris=[];
+const destructibles=[],debris=[],stormTrail=[];
+let trailLastX=0,trailLastZ=0,trailDistance=0;
 const v3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const clamp=THREE.MathUtils.clamp;
 const mat=(color,rough=.9,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
@@ -158,6 +159,31 @@ function fracture(item){if(item.broken)return;item.broken=true;const g=item.grou
 function affectWorld(dt){const baseRadius=funnelSize*.5;for(const item of destructibles){if(item.broken)continue;const pos=item.group.getWorldPosition(v3());const d=Math.hypot(pos.x-storm.position.x,pos.z-storm.position.z);const threshold=item.threshold;const reach=baseRadius*(wind>=200?1.55:wind>=136?1.25:1);if(d<reach&&wind>=Math.min(threshold,item.kind==='building'?90:threshold))fracture(item)}
  for(let i=debris.length-1;i>=0;i--){const o=debris[i],p=o.userData.debris;if(!p)continue;const rel=o.position.clone().sub(storm.position);const dist=Math.max(1,Math.hypot(rel.x,rel.z));const radius=baseRadius*(suction?2.1:1.25);if(suction&&dist<radius*1.5){const tangent=v3(-rel.z,0,rel.x).normalize();const pull=(1-dist/(radius*1.5));p.velocity.x+=(-rel.x/dist)*pull*dt*13+tangent.x*dt*(wind/60);p.velocity.z+=(-rel.z/dist)*pull*dt*13+tangent.z*dt*(wind/60);p.velocity.y+=dt*(1.5+pull*3)}else p.velocity.y-=dt*9.8;o.position.addScaledVector(p.velocity,dt);o.rotation.x+=p.spin.x*dt;o.rotation.y+=p.spin.y*dt;o.rotation.z+=p.spin.z*dt;p.velocity.multiplyScalar(.992);p.life-=dt;if(o.position.y<.08){o.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.22;p.velocity.x*=.8;p.velocity.z*=.8}if(p.life<=0||o.position.y>95){scene.remove(o);debris.splice(i,1)}}}
 function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.down?1:0)-(move.up?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt}
+function updateStormTrail(dt){
+ const dx=storm.position.x-trailLastX,dz=storm.position.z-trailLastZ,travel=Math.hypot(dx,dz);
+ trailLastX=storm.position.x;trailLastZ=storm.position.z;
+ if(travel>.001)trailDistance+=travel;
+ // Leave a rolling dust/debris wake along the tornado's recent path.
+ while(trailDistance>=3.1){
+  trailDistance-=3.1;
+  const puff=new THREE.Group();puff.position.set(storm.position.x,0,storm.position.z);
+  const material=new THREE.MeshBasicMaterial({color:0x77766f,transparent:true,opacity:.34,depthWrite:false});
+  for(let i=0;i<5;i++){
+   const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,8,7),material);
+   const a=i*2.399+Math.random()*.35,r=1.2+Math.random()*5.5;
+   mesh.position.set(Math.cos(a)*r,.35+Math.random()*1.4,Math.sin(a)*r);
+   mesh.scale.set(1.1+Math.random()*1.6,.45+Math.random()*.65,1+Math.random()*1.5);
+   puff.add(mesh);
+  }
+  puff.userData={age:0,life:7.5,material};scene.add(puff);stormTrail.push(puff);
+ }
+ for(let i=stormTrail.length-1;i>=0;i--){
+  const p=stormTrail[i],d=p.userData;d.age+=dt;
+  const t=Math.min(1,d.age/d.life);p.scale.setScalar(1+t*.75);d.material.opacity=.34*(1-t)*(1-t);
+  if(d.age>=d.life){scene.remove(p);p.traverse(o=>{if(o.geometry)o.geometry.dispose()});d.material.dispose();stormTrail.splice(i,1)}
+ }
+ while(stormTrail.length>90){const p=stormTrail.shift();scene.remove(p);p.traverse(o=>{if(o.geometry)o.geometry.dispose()});p.userData.material.dispose()}
+}
 
 /* ENDLESS MULTI-STATE WORLD STREAMING */
 const endlessTileSize=600,endlessTiles=new Map(),stateRoute=['Kansas','Oklahoma','Texas','New Mexico','Colorado','Nebraska','Iowa','Missouri','Arkansas','Louisiana','Mississippi','Tennessee','Kentucky','Illinois','Indiana','Ohio','Pennsylvania','New York'];
@@ -203,7 +229,7 @@ function updateEndlessWorld(){
 }
 function createStateHud(){stateHud=document.createElement('div');stateHud.textContent='LOCATION: KANSAS';stateHud.style.cssText='position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:20;padding:8px 14px;border:1px solid #9bb0bb66;border-radius:8px;background:#101820c9;color:#edf5f8;font:700 12px Arial;letter-spacing:1.5px;pointer-events:none;white-space:nowrap';root.appendChild(stateHud)}
 
-function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){moveStorm(dt);updateEndlessWorld();updateWeatherAndTraffic(dt);storm.rotation.y+=dt*(.7+spinRate*wind/130);storm.children.forEach(o=>{if(o.userData.spin)o.rotation.y+=dt*o.userData.spin*spinRate});affectWorld(dt)}
+function animate(){requestAnimationFrame(animate);if(!scene)return;const dt=Math.min(clock.getDelta(),.04);if(started&&!paused){moveStorm(dt);updateStormTrail(dt);updateEndlessWorld();updateWeatherAndTraffic(dt);storm.rotation.y+=dt*(.7+spinRate*wind/130);storm.children.forEach(o=>{if(o.userData.spin)o.rotation.y+=dt*o.userData.spin*spinRate});affectWorld(dt)}
  const desired=camera.position.clone();if(followCam){const offset=v3(0,Math.max(32,funnelSize*.72),Math.max(78,funnelSize*1.55));desired.copy(storm.position).add(offset);camera.position.lerp(desired,.055);camera.lookAt(storm.position.x,15,storm.position.z)}else{camera.position.lerp(v3(storm.position.x+88,85,storm.position.z+90),.025);camera.lookAt(storm.position.x,0,storm.position.z)}
  const dot=document.getElementById('radarDot');dot.style.transform='translate('+clamp(storm.position.x/820*31,-31,31)+'px,'+clamp(storm.position.z/820*31,-31,31)+'px)';renderer.render(scene,camera)}
 function bindMove(){const base=document.getElementById('moveJoystick'),knob=document.getElementById('joyKnob');if(!base||!knob)return;let activePointer=null;const radius=38;function reset(){activePointer=null;move.up=move.down=move.left=move.right=false;knob.style.transform='translate(0px,0px)'}function update(e){const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy);if(len>radius){dx=dx/len*radius;dy=dy/len*radius}knob.style.transform='translate('+dx+'px,'+dy+'px)';const nx=dx/radius,ny=dy/radius;move.left=nx<-.16;move.right=nx>.16;move.up=ny<-.16;move.down=ny>.16}base.addEventListener('pointerdown',e=>{e.preventDefault();if(activePointer!==null)return;activePointer=e.pointerId;try{base.setPointerCapture(e.pointerId)}catch(_){}update(e)});base.addEventListener('pointermove',e=>{if(e.pointerId!==activePointer)return;e.preventDefault();update(e)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>base.addEventListener(ev,e=>{if(e.pointerId===activePointer)reset()}));}
