@@ -326,40 +326,66 @@ function citySlab(w,h,d,material,y){
 }
 function makeCityBuilding(x,z,w,d,floors,style=0){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
- const palette=[0x9aabb4,0xb7b1a3,0x7d8b91,0xc1b8a8,0x8b999b,0xa6a2a0];
- const wall=mat(palette[style%palette.length],.82),glass=new THREE.MeshPhysicalMaterial({color:style%2?0x416575:0x78a5b6,metalness:.35,roughness:.22,transparent:true,opacity:.88});
- const trim=mat(style%2?0x343c43:0x5b6264,.55,.25),height=3.25+Math.random()*.35;
- for(let f=0;f<floors;f++)g.add(citySlab(w,height,d,wall,f*height));
- // Dark glass curtain-wall panels on each facade, with separate window frames.
+ const palette=[0x9aabb4,0xb7b1a3,0x7d8b91,0xc1b8a8,0x8b999b,0xa6a2a0,0x777f87,0xb2a18e];
+ const wall=mat(palette[style%palette.length],.78),glass=new THREE.MeshPhysicalMaterial({color:style%2?0x31566b:0x547f91,metalness:.42,roughness:.2,transparent:true,opacity:.94});
+ const trim=mat(style%2?0x252e35:0x515b60,.52,.28),height=3.25+Math.random()*.35;
+ const tall=floors>=9,windowW=Math.max(.72,Math.min(1.28,w/Math.max(3,Math.floor(w/2.7))*.7));
  for(let f=0;f<floors;f++){
-  const y=f*height+height*.57;
-  const count=Math.max(2,Math.floor(w/2.15));
+  g.add(citySlab(w,height,d,wall,f*height));
+  const y=f*height+height*.56,count=Math.max(2,Math.floor(w/2.35));
   for(let n=0;n<count;n++){
-   const px=-w/2+(n+.5)*w/count;
-   const win=roundedSolid(Math.min(1.18,w/count*.72),1.35,.11,glass,.11);win.position.set(px,y,d/2+.08);g.add(win);
-   const back=roundedSolid(Math.min(1.18,w/count*.72),1.35,.11,glass,.11);back.position.set(px,y,-d/2-.08);back.rotation.y=Math.PI;g.add(back);
+   const px=-w/2+(n+.5)*w/count,ww=Math.min(windowW,w/count*.76);
+   for(const side of [-1,1]){
+    const pane=roundedSolid(ww,1.48,.12,glass,.08);pane.position.set(px,y,side*(d/2+.08));g.add(pane);
+    const frame=mat(0x303b42,.48,.32);
+    const sill=box(g,px,y-.82,side*(d/2+.13),ww+.16,.12,.16,trim);
+    const lintel=box(g,px,y+.82,side*(d/2+.13),ww+.16,.1,.16,trim);
+   }
   }
-  const sideCount=Math.max(2,Math.floor(d/2.4));
+  const sideCount=Math.max(2,Math.floor(d/2.5));
   for(let n=0;n<sideCount;n++){
    const pz=-d/2+(n+.5)*d/sideCount;
-   const a=roundedSolid(1.15,1.35,.11,glass,.1);a.rotation.y=Math.PI/2;a.position.set(w/2+.08,y,pz);g.add(a);
-   const b=roundedSolid(1.15,1.35,.11,glass,.1);b.rotation.y=-Math.PI/2;b.position.set(-w/2-.08,y,pz);g.add(b);
+   for(const side of [-1,1]){const pane=roundedSolid(1.12,1.48,.12,glass,.08);pane.rotation.y=side*Math.PI/2;pane.position.set(side*(w/2+.08),y,pz);g.add(pane)}
   }
-  // Floor bands and projecting ledges give the facade depth.
-  const ledge=roundedSolid(w+.35,.18,d+.35,trim,.08);ledge.position.y=f*height+.12;g.add(ledge);
+  const ledge=roundedSolid(w+.48,.16,d+.48,trim,.06);ledge.position.y=f*height+.12;g.add(ledge);
+  if(floors<=6&&f>0&&f%2===0){
+   const balcony=box(g,0,f*height+.38,d/2+.62,w*.56,.16,1.05,trim);balcony.castShadow=true;
+   for(let k=-2;k<=2;k++)box(g,k*w*.105,f*height+.9,d/2+1.05,.07,1,.07,trim);
+  }
  }
- // Roof crown, mechanical penthouse, and rooftop equipment.
- const crown=roundedSolid(w*.62,1.5,d*.62,trim,.25);crown.position.y=floors*height+.7;g.add(crown);
- for(let k=0;k<3;k++){const vent=new THREE.Mesh(new THREE.CylinderGeometry(.35,.42,.9,10),trim);vent.position.set((k-1)*w*.17,floors*height+1.9,0);g.add(vent)}
- // Storefront glazing and entrance canopy.
- const entrance=roundedSolid(Math.min(w*.52,5),2.35,.16,glass,.12);entrance.position.set(0,1.25,d/2+.12);g.add(entrance);
- const canopy=roundedSolid(Math.min(w*.72,7),.22,2.1,trim,.1);canopy.position.set(0,2.65,d/2+.9);g.add(canopy);
- // Corner pilasters and street-level sign panel.
- for(const side of [-1,1]){const pillar=roundedSolid(.32,3.1,.42,trim,.1);pillar.position.set(side*(w/2-.32),1.55,d/2+.12);g.add(pillar)}
+ // Ground-floor shopfronts, doors and projecting signage.
+ const shopGlass=new THREE.MeshPhysicalMaterial({color:0x254a5b,metalness:.25,roughness:.18,transparent:true,opacity:.9});
+ for(let n=0;n<Math.max(2,Math.floor(w/8));n++){
+  const px=(n-(Math.max(2,Math.floor(w/8))-1)/2)*w/Math.max(2,Math.floor(w/8));
+  const pane=roundedSolid(Math.min(5,w*.22),2.25,.14,shopGlass,.08);pane.position.set(px,1.35,d/2+.13);g.add(pane);
+  box(g,px,.18,d/2+.22,Math.min(5,w*.22)+.22,.18,.18,trim);
+ }
+ const door=roundedSolid(1.05,2.35,.2,trim,.08);door.position.set(w*.34,1.25,d/2+.17);g.add(door);
+ const sign=box(g,0,2.85,d/2+.28,Math.min(w*.68,13),.48,.34,mat([0x244e64,0x74433a,0x3d594d,0x4c4b67][style%4],.55,.1));
+ // Pilasters and roof parapet create a finished architectural silhouette.
+ for(const side of [-1,1]){
+  for(const front of [-1,1]){const pillar=roundedSolid(.3,floors*height,.38,trim,.08);pillar.position.set(side*(w/2-.22),floors*height/2,front*(d/2+.12));g.add(pillar)}
+  box(g,side*(w/2+.08),floors*height+.48,0,.32,.95,d+.45,trim);
+ }
+ box(g,0,floors*height+.48,d/2+.08,w+.35,.95,.32,trim);
+ box(g,0,floors*height+.48,-d/2-.08,w+.35,.95,.32,trim);
+ const roofY=floors*height+1.05;
+ // Rooftop plant: screened HVAC units, vents, ducts and service access.
+ const roofUnit=mat(0x69777c,.72,.18);
+ for(let k=0;k<(tall?5:2);k++){
+  const ux=(Math.random()-.5)*w*.55,uz=(Math.random()-.5)*d*.5;
+  const unit=box(g,ux,roofY+.55,uz,Math.min(3.2,w*.18),1.1,Math.min(2.5,d*.2),roofUnit);
+  for(let q=-1;q<=1;q++)box(g,ux+q*.48,roofY+1.13,uz,.08,.12,Math.min(2.1,d*.17),trim);
+ }
+ const penthouse=box(g,0,floors*height+1.8,w*.34,2.1,d*.34,trim);
+ if(tall){
+  const crown=box(g,0,floors*height+3.3,w*.48,.22,d*.48,mat(0x283942,.45,.4));
+  for(let k=-2;k<=2;k++){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,2.5,6),trim);antenna.position.set(k*w*.055,floors*height+4.6,0);g.add(antenna)}
+  if(floors>=16){const helipad=new THREE.Mesh(new THREE.CircleGeometry(Math.min(w,d)*.19,32),mat(0x3b4b52));helipad.rotation.x=-Math.PI/2;helipad.position.y=floors*height+2.92;g.add(helipad);box(g,0,floors*height+2.96,0,Math.min(w,d)*.18,.05,.22,mat(0xe5d9a5))}
+ }
  addDestructible(g,'building',floors>=10?175:floors>=6?120:85);
  return g;
 }
-
 function buildOutskirtsTown(){
  const cx=505,cz=430;
  for(let i=-2;i<=2;i++){makeRoad(cx+i*58,cz,12,370);makeRoad(cx,cz+i*58,370,12)}
@@ -380,33 +406,45 @@ function buildOutskirtsTown(){
 
 function buildDowntown(){
  const cx=-520,cz=-430;
- // Broad avenues and a tight downtown street grid.
- for(let i=-3;i<=3;i++){makeRoad(cx+i*62,cz,15,520);makeRoad(cx,cz+i*62,520,15)}
- for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-  if(Math.random()<.13)continue;
-  const x=cx+i*62+(Math.random()-.5)*10,z=cz+j*62+(Math.random()-.5)*10;
-  const w=27+Math.random()*12,d=27+Math.random()*12;
-  const floors=(i===0&&j===0)?16:Math.random()<.22?10+Math.floor(Math.random()*5):3+Math.floor(Math.random()*6);
-  makeCityBuilding(x,z,w,d,floors,Math.floor(Math.random()*6));
+ // A dense downtown grid with wide avenues, sidewalks and varied building heights.
+ for(let i=-3;i<=3;i++){
+  makeRoad(cx+i*62,cz,15,540);makeRoad(cx,cz+i*62,540,15);
+  const walkA=box(scene,cx+i*62+10,.16,cz,3.2,.28,520,mat(0x999a91));
+  const walkB=box(scene,cx, .16,cz+i*62+10,520,.28,3.2,mat(0x999a91));
+  walkA.receiveShadow=walkB.receiveShadow=true;
  }
- // Two signature high-rises with stepped crowns.
- makeCityBuilding(cx-35,cz-35,39,39,22,2);
- makeCityBuilding(cx+42,cz+34,34,34,18,0);
- // Raised sidewalks, plazas, landscaped medians and street furniture.
- const plaza=new THREE.Mesh(new THREE.CircleGeometry(28,40),mat(0x9a9b8e));plaza.rotation.x=-Math.PI/2;plaza.position.set(cx+115,.09,cz+112);scene.add(plaza);
- for(let i=0;i<24;i++){const a=i*Math.PI*2/24;const tree=new THREE.Group();tree.position.set(cx+115+Math.cos(a)*21,0,cz+112+Math.sin(a)*21);scene.add(tree);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,3.2,8),mat(0x59442f));trunk.position.y=1.6;tree.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(2.1,10,8),mat(0x416849));crown.position.y=3.7;tree.add(crown);addDestructible(tree,'tree',65)}
- // Traffic signals and tall lamps.
+ for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+  if(Math.abs(i)===3&&Math.abs(j)===3&&Math.random()<.45)continue;
+  if(Math.random()<.09)continue;
+  const x=cx+i*62+(Math.random()-.5)*9,z=cz+j*62+(Math.random()-.5)*9;
+  const w=27+Math.random()*13,d=27+Math.random()*13;
+  const floors=(Math.abs(i)+Math.abs(j)<2)?(Math.random()<.55?12+Math.floor(Math.random()*11):6+Math.floor(Math.random()*5)):(Math.random()<.2?8+Math.floor(Math.random()*5):3+Math.floor(Math.random()*5));
+  makeCityBuilding(x,z,w,d,floors,Math.floor(Math.random()*8));
+ }
+ // Distinct landmark towers frame the skyline.
+ makeCityBuilding(cx-35,cz-35,39,39,24,2);
+ makeCityBuilding(cx+42,cz+34,34,34,19,0);
+ makeCityBuilding(cx-170,cz+145,32,29,13,6);
+ makeCityBuilding(cx+170,cz-145,36,31,15,4);
+ // Public square, trees, benches and planters.
+ const plaza=new THREE.Mesh(new THREE.CircleGeometry(30,48),mat(0x9a9b8e));plaza.rotation.x=-Math.PI/2;plaza.position.set(cx+115,.19,cz+112);scene.add(plaza);
+ for(let i=0;i<24;i++){
+  const a=i*Math.PI*2/24,tree=new THREE.Group();tree.position.set(cx+115+Math.cos(a)*23,0,cz+112+Math.sin(a)*23);scene.add(tree);
+  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,3.6,9),mat(0x59442f));trunk.position.y=1.8;tree.add(trunk);
+  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.4,2),mat(0x416849));crown.position.y=4.1;tree.add(crown);addDestructible(tree,'tree',65);
+ }
+ for(let i=0;i<8;i++){const bench=box(scene,cx+95+(i%4)*13,.65,cz+90+Math.floor(i/4)*42,3.2,.22,.75,mat(0x66513e));box(scene,cx+95+(i%4)*13,.95,cz+90+Math.floor(i/4)*42,3.2,.16,.16,mat(0x343b3e))}
+ // Traffic lights, street lamps and signal heads at key intersections.
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
-  const x=cx+i*62+7,z=cz+j*62+7;
-  const pole=new THREE.Group();pole.position.set(x,0,z);scene.add(pole);
+  const x=cx+i*62+9,z=cz+j*62+9,pole=new THREE.Group();pole.position.set(x,0,z);scene.add(pole);
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,7,9),mat(0x3e484d));shaft.position.y=3.5;pole.add(shaft);
   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,2.5,8),mat(0x3e484d));arm.rotation.z=Math.PI/2;arm.position.set(1,6.6,0);pole.add(arm);
   const lamp=new THREE.Mesh(new THREE.SphereGeometry(.35,10,8),new THREE.MeshStandardMaterial({color:0xffe7a0,emissive:0xffc45c,emissiveIntensity:.5}));lamp.position.set(2.1,6.4,0);pole.add(lamp);addDestructible(pole,'pole',95);
+  if((i+j)%2===0){const signal=box(scene,x+3.2,5.2,z, .48,1.45,.55,mat(0x20282c));for(let k=0;k<3;k++){const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,8,8),new THREE.MeshBasicMaterial({color:[0xe14c3e,0xe6c44e,0x55c878][k]}));bulb.position.set(x+3.2,5.62-k*.42,z+.3);scene.add(bulb)}}
  }
- // A row of parked cars around the downtown blocks.
- for(let i=0;i<16;i++){const car=makeCar(cx-175+(i%8)*48,cz+((i<8)?-178:178),[0x263c52,0x9b4436,0xb7b8b0,0x34383d][i%4]);car.rotation.y=i%2?Math.PI:0;}
+ // Parked cars line selected curbs; the existing traffic system supplies moving vehicles.
+ for(let i=0;i<24;i++){const row=i<12? -1:1,n=i%12;const car=makeCar(cx-225+n*40,cz+row*185,[0x263c52,0x9b4436,0xb7b8b0,0x34383d,0x526b54][i%5]);car.rotation.y=row===1?Math.PI:0}
 }
-
 bindMove();init();updateStats();
 })();
 </script>
