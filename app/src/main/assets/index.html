@@ -241,7 +241,7 @@ function makeTornado(){
    }
   }
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
-  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity,roughness:1,side:THREE.DoubleSide,depthWrite:false}));storm.add(mesh);return mesh;
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,transparent:true,opacity,roughness:1,side:THREE.DoubleSide,depthWrite:false}));mesh.userData.funnelSurface=true;mesh.userData.basePositions=new Float32Array(positions);storm.add(mesh);return mesh;
  }
  funnelLayer(1,.9,0,0);
  const outer=funnelLayer(1.12,.25,.8,1.7);outer.userData.spin=-.12;
@@ -291,17 +291,22 @@ function createAtmosphere(){
  lightningLight=new THREE.PointLight(0xc8e5ff,0,520,1.7);lightningLight.position.set(0,115,-90);scene.add(lightningLight);
 }
 function updateAtmosphere(dt){
- atmosphereClock+=dt;for(const cloud of atmosphereClouds){cloud.position.x+=dt*cloud.userData.drift;if(cloud.position.x>360)cloud.position.x=-360}
+ atmosphereClock+=dt;const level=currentRankIndex(),stormDark=[0,.035,.07,.11,.15][level];if(scene.fog)scene.fog.density=.00105+stormDark*.004;for(const cloud of atmosphereClouds){cloud.position.x+=dt*cloud.userData.drift;if(cloud.position.x>360)cloud.position.x=-360;cloud.position.x+=(storm.position.x-cloud.position.x)*dt*.0018;cloud.position.z+=(storm.position.z-cloud.position.z)*dt*.0018;}
  for(const mist of groundMists){mist.position.x+=Math.sin(atmosphereClock*.12+mist.userData.phase)*dt*.65;mist.material.opacity=.055+.025*Math.sin(atmosphereClock*.35+mist.userData.phase)}
  lightningTimer-=dt;if(lightningTimer<=0&&lightningFlash<=0){lightningFlash=.16+Math.random()*.18;lightningTimer=11+Math.random()*17;lightningLight.position.set(storm.position.x+(Math.random()-.5)*210,90+Math.random()*55,storm.position.z-80-Math.random()*160)}
- if(lightningFlash>0){lightningFlash-=dt;const pulse=Math.max(0,Math.sin((lightningFlash/.22)*Math.PI));lightningLight.intensity=26*pulse;if(lightningFlash<=0)lightningLight.intensity=0}
+ if(lightningFlash>0){lightningFlash-=dt;const pulse=Math.max(0,Math.sin((lightningFlash/.22)*Math.PI));lightningLight.intensity=(30+currentRankIndex()*9)*pulse;if(lightningFlash<=0)lightningLight.intensity=0}
 }
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function bindCameraLook(){const canvas=renderer.domElement;canvas.style.touchAction='none';canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;cameraDragging=true;lastLookX=e.clientX;lastLookY=e.clientY;try{canvas.setPointerCapture(e.pointerId)}catch(_){}});canvas.addEventListener('pointermove',e=>{if(!cameraDragging)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;cameraYaw-=dx*.006;cameraPitch=clamp(cameraPitch+dy*.004,-.12,.85)});const stop=()=>{cameraDragging=false};canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);canvas.addEventListener('lostpointercapture',stop)}
 const rankSteps=[{rank:'EF1',score:0,wind:100},{rank:'EF2',score:650,wind:130},{rank:'EF3',score:1800,wind:160},{rank:'EF4',score:3600,wind:200},{rank:'EF5',score:6000,wind:250}];
 function currentRankIndex(){let n=0;for(let i=1;i<rankSteps.length;i++)if(damage>=rankSteps[i].score)n=i;return n}
-function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';document.getElementById('endRunDock').classList.toggle('hidden',level!==4||!started);funnelSize=[18,27,38,51,66][level];if(storm)storm.scale.set(funnelSize/45,1,funnelSize/45)}
+function updateStats(){const level=currentRankIndex(),step=rankSteps[level],next=rankSteps[level+1];wind=step.wind;document.getElementById('rank').textContent=step.rank;document.getElementById('windRead').textContent=wind;document.getElementById('damage').textContent=damage;const progress=next?Math.max(0,Math.min(100,(damage-step.score)/(next.score-step.score)*100)):100;document.getElementById('progressLabel').textContent=next?(damage+' / '+next.score+' PTS · NEXT: '+next.rank):'MAX RANK · EF5';document.getElementById('progressFill').style.width=progress+'%';document.getElementById('endRunDock').classList.toggle('hidden',level!==4||!started);funnelSize=[18,27,38,51,66][level];updateFunnelShape(level)}
 
+function updateFunnelShape(level=currentRankIndex()){
+ if(!storm)return;const growth=[0,.38,.78,1.22,1.72][level];
+ storm.traverse(o=>{if(!o.userData.funnelSurface||!o.userData.basePositions)return;const a=o.geometry.attributes.position,base=o.userData.basePositions;for(let i=0;i<a.count;i++){const y=base[i*3+1]/54,t=THREE.MathUtils.clamp(y,0,1),factor=1+growth*Math.pow(t,1.72);a.setX(i,base[i*3]*factor);a.setZ(i,base[i*3+2]*factor)}a.needsUpdate=true;o.geometry.computeVertexNormals()});
+ storm.scale.set(1,1+level*.055,1);
+}
 const damageColors={building:'#ff4b4b',tree:'#54d98a',vehicle:'#ffd34d',other:'#bd83ff'};
 function recordDestroyed(item){
  const p=item.group.getWorldPosition(v3()),tx=Math.floor(p.x/600);
