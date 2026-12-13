@@ -85,7 +85,7 @@ function makeTornado(){
  for(let i=0;i<10;i++){const r=2.5+i*1.05;const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.18+(i%3)*.07,6,40),ringMat);ring.rotation.x=Math.PI/2;ring.position.y=4+i*4.1;ring.userData.spin=(i%2?1:-1)*(1+i*.05);storm.add(ring)}
  storm.userData.rings=storm.children.filter(o=>o.geometry&&o.geometry.type==='TorusGeometry');
 }
-function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb4);scene.fog=new THREE.Fog(0x9eafb4,145,390);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);buildWorld();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
+function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb4);scene.fog=new THREE.Fog(0x9eafb4,145,390);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);buildWorld();shapeTerrain();addCountyLandmarks();initRain();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
 function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}
 function rankFor(w){return w>=201?'EF5':w>=166?'EF4':w>=136?'EF3':w>=111?'EF2':w>=86?'EF1':'EF0'}
 function updateStats(){const rank=rankFor(wind);document.getElementById('rank').textContent=rank;document.getElementById('windRead').textContent=Math.round(wind);document.getElementById('damage').textContent=damage;document.getElementById('windLabel').textContent=Math.round(wind)+' MPH · '+rank;document.getElementById('sizeLabel').textContent=funnelSize+' m';storm.scale.set(funnelSize/45,1,funnelSize/45)}
@@ -115,6 +115,62 @@ let trafficCars=[],lightningClock=5,boltFade=0;
 function buildWorld(){const hemi=new THREE.HemisphereLight(0xc8d9e5,0x59634d,1.6);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe6c5,1.6);sun.position.set(-170,240,120);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-260;sun.shadow.camera.right=260;sun.shadow.camera.top=260;sun.shadow.camera.bottom=-260;scene.add(sun);const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800,80,80),mat(0x737d60));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);for(let i=0;i<140;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(5+Math.random()*16,12),mat(i%2?0x687657:0x7c8569));p.rotation.x=-Math.PI/2;p.position.set((Math.random()-.5)*1650,.012,(Math.random()-.5)*1650);scene.add(p)}makeRoad(0,-260,900,15);makeRoad(0,260,900,15);makeRoad(-430,0,15,540);makeRoad(430,0,15,540);makeRoad(0,0,15,520);makeRoad(-170,40,340,8);makeRoad(190,-65,390,8);makeRoad(180,180,360,8);makeRoad(-270,-170,300,8);makeRoad(0,-430,15,300);makeRoad(0,430,15,300);for(let row=-3;row<=3;row++)for(let col=-4;col<=4;col++)if(Math.random()>.2)makeHouse(col*38+(row%2)*10,row*42,.78+Math.random()*.32);for(let row=-3;row<=3;row++)for(let col=-2;col<=2;col++)if(Math.random()>.3)makeHouse(260+col*38,row*42+40,.8+Math.random()*.3);for(let i=0;i<300;i++){const a=Math.random()*Math.PI*2,r=170+Math.random()*680;makeTree(Math.cos(a)*r,Math.sin(a)*r,.65+Math.random()*.8)}for(let i=0;i<18;i++){const dir=i%2?1:-1,z=-230+Math.random()*460,car=makeCar(dir*430,z,[0x9ca9ad,0x8c483d,0x344c70,0x6b755c][i%4]);car.rotation.y=dir*Math.PI/2;trafficCars.push({group:car,axis:'x',dir,speed:10+Math.random()*13})}for(let i=0;i<10;i++){const car=makeCar(-360+i*80,-260,0x9ca9ad);trafficCars.push({group:car,axis:'z',dir:1,speed:9+Math.random()*9})}for(let i=0;i<70;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),mat(0x77836f)),s=35+Math.random()*85;h.scale.set(s,s*.4,s*1.2);h.position.set((Math.random()-.5)*1550,-s*.3,(Math.random()-.5)*1550);scene.add(h)}scene.userData.flash=new THREE.PointLight(0xd9edff,0,1100);scene.userData.flash.position.set(0,130,0);scene.add(scene.userData.flash)}
 function updateWeatherAndTraffic(dt){for(const t of trafficCars){const p=t.group.position;if(t.axis==='x'){p.x+=t.dir*t.speed*dt;if(p.x>455)p.x=-455;if(p.x< -455)p.x=455}else{p.z+=t.dir*t.speed*dt;if(p.z>455)p.z=-455;if(p.z< -455)p.z=455}if(Math.hypot(p.x-storm.position.x,p.z-storm.position.z)<funnelSize*.7&&wind>100){const item=destructibles.find(q=>q.group===t.group&&!q.broken);if(item)fracture(item)}}lightningClock-=dt;if(lightningClock<=0){lightningClock=4+Math.random()*9;boltFade=.2;const light=scene.userData.flash;light.position.set(storm.position.x+(Math.random()-.5)*250,125,storm.position.z-120-Math.random()*160);light.intensity=22;const pts=[light.position.clone()];let p=light.position.clone();for(let i=0;i<8;i++){p=p.clone().add(v3((Math.random()-.5)*22,-12,(Math.random()-.5)*18));pts.push(p)}const geo=new THREE.BufferGeometry().setFromPoints(pts),bolt=new THREE.Line(geo,new THREE.LineBasicMaterial({color:0xe7f5ff}));scene.add(bolt);setTimeout(()=>{scene.remove(bolt);geo.dispose()},190)}if(boltFade>0){boltFade-=dt;scene.userData.flash.intensity=Math.max(0,scene.userData.flash.intensity-dt*120)}}
 function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x75828a);scene.fog=new THREE.Fog(0x75828a,300,900);camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,1900);renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);buildWorld();makeTornado();clock=new THREE.Clock();window.addEventListener('resize',resize);animate()}
+
+
+/* COUNTY DETAIL + ATMOSPHERIC PASS */
+function shapeTerrain(){
+ const ground=scene.children.find(o=>o.isMesh&&o.geometry?.type==='PlaneGeometry'&&o.geometry.parameters?.width===1800);
+ if(!ground)return;
+ const geo=ground.geometry,pos=geo.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getY(i),dist=Math.hypot(x,z);
+  const broad=Math.sin(x*.006)*Math.cos(z*.005)*2.2;
+  const ridge=Math.sin((x+z)*.012)*1.15+Math.cos((x-z)*.009)*.8;
+  const edge=Math.max(0,(dist-260)/640);
+  pos.setZ(i,broad+ridge+edge*(Math.sin(x*.018)*Math.cos(z*.014)*4));
+ }
+ pos.needsUpdate=true;geo.computeVertexNormals();
+}
+function addCurvedCountyRoad(points,width=9){
+ const curve=new THREE.CatmullRomCurve3(points.map(p=>v3(p[0],.065,p[1])));
+ const road=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(50,points.length*18),width/2,8,false),mat(0x343a3d));
+ road.scale.y=.035;road.receiveShadow=true;scene.add(road);
+ const dashMat=mat(0xe1d8bd);
+ for(let t=.035;t<.98;t+=.035){const p=curve.getPoint(t),tan=curve.getTangent(t);const dash=box(scene,p.x,.12,p.z,2.4,.025,.16,dashMat);dash.rotation.y=-Math.atan2(tan.z,tan.x);}
+}
+function addCountyLandmarks(){
+ // Rural service station
+ const station=new THREE.Group();station.position.set(-300,0,95);scene.add(station);
+ const base=box(station,0,2,0,24,4,17,mat(0xb9b5a8));
+ const roof=box(station,0,4.35,0,27,.65,20,mat(0x8b3f35));roof.castShadow=true;
+ for(let i=0;i<3;i++){const pump=new THREE.Group();pump.position.set(-7+i*7,.0,13);station.add(pump);box(pump,0,1.15,0,1.25,2.3,1.05,mat(0xe5e2d8));box(pump,0,2.25,0,.8,.18,.75,mat(0x263b42));}
+ addDestructible(station,'building',145);
+ // Grain silos and a red barn
+ const farm=new THREE.Group();farm.position.set(315,0,-280);scene.add(farm);
+ for(let i=0;i<3;i++){const silo=new THREE.Mesh(new THREE.CylinderGeometry(5,5,18,20),mat(0x9ba5a6,.55,.25));silo.position.set(i*13,9,0);silo.castShadow=true;farm.add(silo);const cap=new THREE.Mesh(new THREE.ConeGeometry(5.4,3,20),mat(0x59666a));cap.position.set(i*13,19.5,0);farm.add(cap);}
+ const barn=box(farm,17,4,22,25,8,19,mat(0x873f35));const barnRoof=box(farm,17,9,22,28,1,22,mat(0x45494a));barnRoof.rotation.z=.08;
+ addDestructible(farm,'building',150);
+ // Water tower
+ const tower=new THREE.Group();tower.position.set(360,0,250);scene.add(tower);
+ const legs=mat(0x555e61);for(let i=0;i<4;i++){const a=i*Math.PI/2,x=Math.cos(a)*5,z=Math.sin(a)*5;const leg=box(tower,x,8,z,.42,16,.42,legs);leg.rotation.z=-x*.025;box(tower,x*.5,3,z*.5,.22,9,.22,legs)}
+ const tank=new THREE.Mesh(new THREE.CylinderGeometry(7,7,8,24),mat(0x8c9b9d,.5,.35));tank.position.y=19;tower.add(tank);const dome=new THREE.Mesh(new THREE.SphereGeometry(7,20,10,0,Math.PI*2,0,Math.PI/2),mat(0x8c9b9d,.5,.35));dome.position.y=23;tower.add(dome);addDestructible(tower,'pole',155);
+ addCurvedCountyRoad([[-430,155],[-360,130],[-300,90],[-230,45],[-155,10],[-80,-18],[0,-45],[90,-70],[175,-110],[260,-170],[355,-230]],9);
+ addCurvedCountyRoad([[260,260],[220,190],[205,115],[220,40],[270,-25],[320,-95],[390,-145]],7);
+}
+let rainLine=null,rainPositions=null,rainVelocity=[];
+function initRain(){
+ const count=420;rainPositions=new Float32Array(count*6);rainVelocity.length=0;
+ for(let i=0;i<count;i++){rainVelocity.push(18+Math.random()*26);const j=i*6;rainPositions[j]=(Math.random()-.5)*280;rainPositions[j+1]=Math.random()*95;rainPositions[j+2]=(Math.random()-.5)*280;rainPositions[j+3]=rainPositions[j];rainPositions[j+4]=rainPositions[j+1]-2.8;rainPositions[j+5]=rainPositions[j+2];}
+ const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(rainPositions,3));
+ rainLine=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xc4d7df,transparent:true,opacity:.24}));scene.add(rainLine);
+}
+function updateRain(dt){
+ if(!rainLine)return;const p=rainLine.geometry.attributes.position.array;
+ for(let i=0;i<rainVelocity.length;i++){const j=i*6;p[j]-=dt*3;p[j+1]-=rainVelocity[i]*dt;p[j+2]+=dt*1.5;if(p[j+1]<1){p[j]=(Math.random()-.5)*280+storm.position.x;p[j+1]=75+Math.random()*25;p[j+2]=(Math.random()-.5)*280+storm.position.z;}p[j+3]=p[j]-1.4;p[j+4]=p[j+1]-2.8;p[j+5]=p[j+2]+.7;}
+ rainLine.geometry.attributes.position.needsUpdate=true;
+}
+const previousWeatherUpdate=updateWeatherAndTraffic;
+updateWeatherAndTraffic=function(dt){previousWeatherUpdate(dt);updateRain(dt);};
 
 bindMove();init();updateStats();
 })();
