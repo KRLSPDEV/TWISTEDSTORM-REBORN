@@ -534,7 +534,7 @@ function affectWorld(dt){
   if(p.life<=0||o.position.y>110){scene.remove(o);o.geometry?.dispose();debris.splice(i,1)}
  }
 }
-function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.up?1:0)-(move.down?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt}
+function moveStorm(dt){const speed=wind>=200?30:wind>=136?24:19;let dx=(move.right?1:0)-(move.left?1:0),dz=(move.down?1:0)-(move.up?1:0);const l=Math.hypot(dx,dz)||1;storm.position.x+=dx/l*speed*dt;storm.position.z+=dz/l*speed*dt}
 function updateStormTrail(dt){
  const dx=storm.position.x-trailLastX,dz=storm.position.z-trailLastZ,travel=Math.hypot(dx,dz);
  trailLastX=storm.position.x;trailLastZ=storm.position.z;
