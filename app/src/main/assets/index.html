@@ -938,6 +938,43 @@ function makeDenseUrbanBuilding(x,z,w,d,floors,style=0){
  box(g,0,2.75,d/2+.25,w*.58,.42,.28,mat([0x244e64,0x74433a,0x3d594d,0x4c4b67][style%4],.55,.1));
  for(const side of [-1,1]){box(g,side*(w/2+.08),totalH+.32,0,.24,.62,d+.25,trim);box(g,0,totalH+.32,side*(d/2+.08),w+.25,.62,.24,trim)}
  for(let q=0;q<(floors>8?3:1);q++)box(g,(q-1)*w*.2,totalH+.72,(q%2?1:-1)*d*.18,Math.min(2.8,w*.2),.8,Math.min(2.3,d*.2),mat(0x69777c,.72,.18));
+ // Distinct street-level architecture: recessed shop bays, entrances, canopies and a varied roofline.
+ const shopFrame=mat(0x303b40,.62,.24),shopTint=new THREE.MeshPhysicalMaterial({color:0x31596a,metalness:.22,roughness:.2,transparent:true,opacity:.9});
+ const shopCount=Math.max(2,Math.floor(w/7));
+ for(let n=0;n<shopCount;n++){
+  const px=-w/2+(n+.5)*w/shopCount,bay=Math.min(5.2,w/shopCount*.72);
+  box(g,px,1.42,d/2+.17,bay,2.25,.12,shopTint);
+  box(g,px,2.62,d/2+.27,bay+.24,.16,.3,shopFrame);
+  if(n%2===0){
+   const canopy=box(g,px,2.95,d/2+.66,bay+.55,.18,.92,mat([0x9b5546,0x486b78,0x687b55,0xa28b61][(style+n)%4],.72,.16));
+   canopy.rotation.x=-.06;
+  }
+ }
+ const entry=roundedSolid(1.15,2.35,.2,shopFrame,.07);entry.position.set(w*.34,1.2,d/2+.23);g.add(entry);
+ const signPanel=box(g,0,3.35,d/2+.31,w*.7,.48,.2,mat([0x263f50,0x75483e,0x405b4a,0x4b4d68][style%4],.55,.16));
+ // Floor bands, corner piers and roof parapets break up the plain slab silhouette.
+ const bandMat=mat(style%2?0x424c52:0x75848a,.66,.2);
+ for(let floor=1;floor<floors;floor++){
+  box(g,0,floor*h,d/2+.19,w+.24,.12,.22,bandMat);
+  if(floor%3===0){
+   const balcony=box(g,0,floor*h+.38,d/2+.48,w*.42,.13,.62,trim);
+   balcony.castShadow=true;
+   for(let q=-2;q<=2;q++)box(g,q*w*.085,floor*h+.76,d/2+.78,.055,.72,.055,shopFrame);
+  }
+ }
+ for(const side of [-1,1]){
+  box(g,side*(w/2+.12),totalH*.5,0,.28,totalH+.2,.3,bandMat);
+  box(g,side*(w/2+.12),totalH+.45,0,.42,.9,d+.5,trim);
+ }
+ box(g,0,totalH+.45,d/2+.12,w+.5,.9,.42,trim);
+ // Rooftop plant rooms and varied mechanical equipment add recognizable city silhouettes.
+ const roofMat=mat(0x68757a,.76,.24);
+ const roofBox=box(g,(style%3-1)*w*.19,totalH+.95,(style%2?1:-1)*d*.16,Math.min(5,w*.34),1.5,Math.min(4,d*.3),roofMat);
+ roofBox.castShadow=true;
+ for(let q=0;q<2;q++){
+  const vent=box(g,(q-.5)*w*.28,totalH+.62,-d*.28,Math.min(2.2,w*.16),.72,Math.min(1.8,d*.15),trim);
+  vent.castShadow=true;
+ }
  addDestructible(g,'building',floors>8?145:95);
 }
 function buildDowntown(){
